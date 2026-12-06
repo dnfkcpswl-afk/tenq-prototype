@@ -1409,6 +1409,26 @@ h1.waitHead{
   }
 
   /* ================= boot ================= */
+  /* Questions are assembled from CONTENT + OPT_IDS + COUNTS above. */
+  var QUESTIONS = (function(){
+    var langs = LANGS, out = [];
+    for (var i = 0; i < CONTENT.en.length; i++){
+      var cat = {}, text = {}, opts = [];
+      for (var L = 0; L < langs.length; L++){
+        var g = langs[L];
+        cat[g] = CONTENT[g][i].c;
+        text[g] = CONTENT[g][i].q;
+      }
+      for (var j = 0; j < CONTENT.en[i].o.length; j++){
+        var lab = {};
+        for (var M = 0; M < langs.length; M++){ var gg = langs[M]; lab[gg] = CONTENT[gg][i].o[j]; }
+        opts.push({ id: OPT_IDS[i][j], label: lab, n: COUNTS[i][j] });
+      }
+      out.push({ cat: cat, text: text, opts: opts });
+    }
+    return out;
+  })();
+
   function boot(){
     loadState();
     buildRing();
