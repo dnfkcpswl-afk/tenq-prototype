@@ -9,6 +9,14 @@
 <meta property="og:description" content="A prototype of the daily global question platform. Ten questions, one world.">
 <meta property="og:type" content="website">
 <title>tenq. · Ten Questions. One World.</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="tenq.">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{
   --ivory:#F8F2E6;
@@ -1444,6 +1452,20 @@ h1.waitHead{
   } else {
     boot();
   }
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  /* Home-screen install (PWA): the manifest link above makes the page installable.
+     Registering the shell cache is a nicety — if the browser or a sandboxed view
+     refuses it (for example inside the Pickle mini-app), the page runs untouched. */
+  if (!("serviceWorker" in navigator)) return;
+  var isHttp = location.protocol === "https:" || location.protocol === "http:";
+  if (!isHttp) return;
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
 })();
 </script>
 </body>

@@ -1,6 +1,18 @@
-# tenq. — web prototype
+# tenq. — web prototype (PWA)
 
-`index.html` 하나로 끝나는 정적 체험 페이지입니다. 빌드도, 서버도, 외부 요청도 없습니다.
+`index.html` 하나로 끝나는 정적 체험 페이지입니다. 빌드도, 서버도, 외부 요청도 없습니다. 이제 홈 화면에 앱처럼 설치할 수 있습니다(PWA).
+
+## 파일
+
+| 파일 | 역할 |
+| --- | --- |
+| `index.html` | 앱 전체(마크업·스타일·스크립트) |
+| `manifest.webmanifest` | PWA 매니페스트 — name `tenq.`, `theme_color`/`background_color` `#F8F2E6`, `display` `standalone` |
+| `sw.js` | 앱 셸 캐시 서비스 워커(페이지·매니페스트·아이콘) |
+| `icon.svg` | 아이콘 원본(SVG) — 조명 등잔 마크 |
+| `icon-192.png`, `icon-512.png` | 홈 화면 아이콘(512는 maskable 겸용) |
+| `apple-touch-icon-180.png` | iOS 홈 화면 아이콘 |
+| `tools/make-icons.py` | `icon.svg`와 같은 도형으로 PNG 아이콘을 다시 만드는 스크립트 |
 
 ## 무엇인지
 
@@ -10,6 +22,14 @@
 - 다국어: English / 한국어 / 日本語 / ไทย / Français 즉시 전환.
 - 체험 모드 토글: 열린 시간이 아니어도 10문항을 미리 해 볼 수 있습니다.
 - 결과 화면: **128개의 가상 응답**으로 만든 샘플이며, 화면 안에서 그렇게 밝힙니다. 실제 운영에서는 제출된 응답만 집계하고 응답이 없으면 "아직 응답이 없습니다"로 표시한다는 문구가 함께 있습니다.
+
+## 홈 화면에 설치(PWA)
+
+- Android Chrome: 주소창 메뉴 → **앱 설치** / **홈 화면에 추가**.
+- iPhone Safari: 공유 → **홈 화면에 추가**.
+- 설치 조건(HTTPS, 매니페스트, 192/512 아이콘, 서비스 워커)을 모두 갖췄습니다. `start_url`·`scope`가 `./`라 `https://dnfkcpswl-afk.github.io/tenq-prototype/` 하위 경로에서도 그대로 동작합니다.
+- 서비스 워커는 **화면 이동은 네트워크 우선**(새 배포가 바로 반영됨), 아이콘·매니페스트는 캐시 우선이며 백그라운드에서 갱신합니다. `/api/` 요청은 절대 캐시하지 않습니다(백엔드를 붙일 때를 위한 규칙).
+- 오프라인이 되면 마지막으로 받은 셸을 보여 줍니다.
 
 ## 공개 범위
 
@@ -43,4 +63,6 @@ git push -u origin main
 
 - 문항·선택지는 `index.html` 안 `CONTENT`(5개 언어 평행 배열), 응답 수치는 `COUNTS`, 선택지 ID는 `OPT_IDS`에 있습니다.
 - 카운트다운은 `America/New_York` 기준으로 계산하며 서머타임을 자동 반영합니다.
-- 피클 미니앱 사본은 `work/tenq/mini-app/index.html`이며, 두 파일은 같은 내용입니다. 고칠 때는 양쪽을 함께 갱신하고 `mini-app update`로 미니앱도 갱신합니다.
+- 아이콘을 고칠 때는 `icon.svg`를 고치고 `python3 tools/make-icons.py`로 PNG를 다시 만듭니다.
+- 배포 후 페이지를 고쳤다면 `sw.js`의 `VERSION`을 올리세요. 그래야 이전 셸 캐시가 지워집니다.
+- 피클 미니앱 사본은 `work/tenq/mini-app/index.html`이며, 두 파일은 같은 내용입니다. 미니앱은 네트워크가 막혀 있어 매니페스트·서비스 워커가 실제로 동작하지는 않지만, 상대경로 참조와 등록 코드가 조용히 넘어가도록 만들어 두었습니다. 고칠 때는 양쪽을 함께 갱신하고 `mini-app update`로 미니앱도 갱신합니다.
