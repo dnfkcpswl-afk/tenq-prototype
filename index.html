@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8F2E6">
+<meta name="description" content="tenq. — ten questions, one world. A prototype of the daily global question platform.">
+<meta property="og:title" content="tenq. · Ten Questions. One World.">
+<meta property="og:description" content="A prototype of the daily global question platform. Ten questions, one world.">
+<meta property="og:type" content="website">
+<title>tenq. · Ten Questions. One World.</title>
+<style>
+:root{
+  --ivory:#F8F2E6;
+  --card:#FCF8EF;
+  --ink:#38332C;
+  --sec:#706454;
+  --light:#EBC47C;
+  --switch:#F2C14E;
+  --hair:rgba(56,51,44,.16);
+  --hair-soft:rgba(56,51,44,.09);
+  --sans:"Pretendard",-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Hiragino Sans","Yu Gothic","Noto Sans Thai",system-ui,sans-serif;
+  --label:"Barlow Condensed","Pretendard",-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Pretendard",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--ivory);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.55;
+  min-height:100dvh;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+  opacity:.55;
+  mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+  background-size:140px 140px;
+}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+
+.wrap{
+  position:relative;
+  z-index:1;
+  max-width:520px;
+  margin:0 auto;
+  padding:0 0 calc(22px + env(safe-area-inset-bottom));
+}
+
+/* ---------- header ---------- */
+.bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:16px 22px 2px;
+}
+.brandline{display:flex;align-items:center;gap:9px;min-width:0}
+.mark{display:inline-flex;align-items:center;gap:7px}
+.mark svg{display:block}
+.wordmark{
+  font-weight:800;
+  font-size:19px;
+  letter-spacing:-.045em;
+  line-height:1;
+}
+.demoChip{
+  border:1px solid rgba(56,51,44,.22);
+  background:rgba(242,193,78,.30);
+  color:var(--ink);
+  font-family:var(--label);
+  font-size:11px;
+  letter-spacing:.16em;
+  padding:4px 8px 3px;
+  border-radius:999px;
+  cursor:pointer;
+  line-height:1.1;
+}
+.langwrap{position:relative;display:inline-flex;align-items:center;flex:none}
+.langwrap::after{
+  content:"";
+  position:absolute;
+  right:11px;
+  top:50%;
+  width:6px;
+  height:6px;
+  border-right:1.4px solid var(--sec);
+  border-bottom:1.4px solid var(--sec);
+  transform:translateY(-70%) rotate(45deg);
+  pointer-events:none;
+}
+select{
+  appearance:none;
+  -webkit-appearance:none;
+  background:transparent;
+  border:1px solid var(--hair);
+  border-radius:999px;
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:12.5px;
+  padding:7px 27px 7px 12px;
+  cursor:pointer;
+  max-width:132px;
+}
+
+/* ---------- screens ---------- */
+.screen{display:none}
+.screen.active{display:block}
+
+/* ---------- waiting ---------- */
+.wait{padding:6px 22px 10px}
+.waitGrid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0}
+.eyebrow{
+  margin:0;
+  font-family:var(--label);
+  text-transform:uppercase;
+  letter-spacing:.19em;
+  font-size:11.5px;
+  font-weight:500;
+  color:var(--sec);
+}
+.dial{
+  position:relative;
+  width:min(66vw,252px);
+  aspect-ratio:1/1;
+  margin:14px auto 2px;
+  flex:none;
+}
+.dial svg{display:block;width:100%;height:100%;overflow:visible}
+.rdot .rc{fill:var(--switch);opacity:0;transition:opacity .45s ease}
+.rdot.current .rc{opacity:1}
+.rdot .rd{fill:var(--ink)}
+.rdot.elapsed .rd{fill:none;stroke:rgba(56,51,44,.30);stroke-width:1.2}
+.rdot.remain .rd{fill:var(--ink)}
+
+.lockup{display:flex;align-items:baseline;gap:9px;justify-content:center;margin-top:2px}
+.lockup .wm{font-weight:800;font-size:22px;letter-spacing:-.05em;line-height:1}
+.lockup .slg{
+  font-family:var(--label);
+  text-transform:uppercase;
+  letter-spacing:.16em;
+  font-size:9.5px;
+  color:var(--sec);
+}
+.rule{height:1px;background:var(--hair);margin:18px auto 16px;width:52px;border:0}
+
+h1.waitHead{
+  font-size:27px;
+  line-height:1.24;
+  letter-spacing:-.028em;
+  font-weight:700;
+  margin:10px auto 0;
+  max-width:15ch;
+  text-wrap:balance;
+}
+.waitCopy{display:flex;flex-direction:column;align-items:center}
+.waitActions{width:100%}
+.waitGrid > .eyebrow{margin-top:2px}
+.lede{
+  margin:9px auto 0;
+  color:var(--sec);
+  font-size:14px;
+  line-height:1.62;
+  max-width:30ch;
+  white-space:pre-line;
+}
+.clock{margin:20px auto 0;width:100%}
+.clock .label{
+  margin:0;
+  font-family:var(--label);
+  text-transform:uppercase;
+  letter-spacing:.17em;
+  font-size:10.5px;
+  color:var(--sec);
+}
+.countdown{
+  font-family:var(--mono);
+  font-variant-numeric:tabular-nums;
+  font-size:37px;
+  line-height:1.15;
+  font-weight:500;
+  letter-spacing:.02em;
+  margin-top:5px;
+}
+.fine{
+  margin:6px 0 0;
+  color:var(--sec);
+  font-size:11.5px;
+  letter-spacing:.01em;
+}
+.btn{
+  border-radius:999px;
+  border:1px solid transparent;
+  padding:14px 22px;
+  font-size:14.5px;
+  font-weight:600;
+  letter-spacing:.005em;
+  cursor:pointer;
+  transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease;
+}
+.btn.primary{
+  background:var(--ink);
+  color:var(--ivory);
+  width:100%;
+  max-width:320px;
+  display:block;
+  margin:22px auto 0;
+}
+.btn.primary:hover{background:#2b2721}
+.btn.primary:active{transform:translateY(1px)}
+.btn.ghost{
+  background:transparent;
+  border-color:var(--hair);
+  color:var(--sec);
+  padding:10px 18px;
+  font-size:13px;
+  font-weight:500;
+}
+.btn.ghost:hover{border-color:rgba(56,51,44,.3);color:var(--ink)}
+.btn.ghost[disabled]{opacity:.38;cursor:default}
+.btn.ghost.armed{border-color:var(--ink);color:var(--ink);background:rgba(242,193,78,.22)}
+
+.demoRow{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  margin:20px auto 0;
+  padding-top:16px;
+  border-top:1px solid var(--hair-soft);
+  width:100%;
+  max-width:320px;
+  color:var(--sec);
+  font-size:12.5px;
+}
+.toggle{
+  position:relative;
+  width:42px;
+  height:24px;
+  flex:none;
+  border-radius:999px;
+  border:1px solid var(--hair);
+  background:rgba(56,51,44,.09);
+  cursor:pointer;
+  padding:0;
+  transition:background .25s ease,border-color .25s ease;
+}
+.toggle::after{
+  content:"";
+  position:absolute;
+  top:2px;left:2px;
+  width:18px;height:18px;
+  border-radius:50%;
+  background:#FFFDF7;
+  box-shadow:0 1px 2px rgba(56,51,44,.22);
+  transition:transform .25s ease;
+}
+.toggle[aria-checked="true"]{background:var(--switch);border-color:rgba(56,51,44,.22)}
+.toggle[aria-checked="true"]::after{transform:translateX(18px)}
+
+/* ---------- quiz ---------- */
+.quiz{padding:10px 20px 8px}
+.quizTop{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 16px}
+.dots{display:flex;gap:7px;align-items:center}
+.pdot{
+  width:9px;height:9px;
+  border-radius:50%;
+  border:1px solid rgba(56,51,44,.34);
+  background:transparent;
+  padding:0;
+  cursor:pointer;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.pdot.done{background:var(--ink);border-color:var(--ink)}
+.pdot.now{background:var(--switch);border-color:var(--switch);transform:scale(1.18)}
+.pdot[disabled]{cursor:default}
+.counter{
+  margin:0;
+  font-family:var(--label);
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  font-size:10.5px;
+  color:var(--sec);
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--hair);
+  border-radius:20px;
+  padding:22px 18px 18px;
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 22px 40px -34px rgba(56,51,44,.55);
+}
+.qtext{
+  font-size:21px;
+  line-height:1.36;
+  letter-spacing:-.022em;
+  font-weight:600;
+  margin:9px 0 18px;
+  text-wrap:pretty;
+}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  text-align:left;
+  background:transparent;
+  border:1px solid var(--hair-soft);
+  border-radius:13px;
+  padding:12px 14px;
+  font-size:15px;
+  line-height:1.35;
+  color:var(--ink);
+  cursor:pointer;
+  transition:border-color .18s ease,background .18s ease;
+}
+.opt:hover{border-color:rgba(56,51,44,.26)}
+.opt .k{
+  width:25px;height:25px;
+  flex:none;
+  border-radius:50%;
+  border:1px solid var(--hair);
+  display:grid;
+  place-items:center;
+  font-family:var(--label);
+  font-size:11.5px;
+  letter-spacing:.06em;
+  color:var(--sec);
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+.opt[aria-checked="true"]{border-color:rgba(56,51,44,.65);background:rgba(242,193,78,.17)}
+.opt[aria-checked="true"] .k{background:var(--ink);border-color:var(--ink);color:var(--ivory)}
+.quizFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.hint{
+  margin:14px 0 0;
+  text-align:center;
+  color:var(--sec);
+  font-size:11.5px;
+  line-height:1.5;
+}
+.quiz .fine{text-align:center;margin-top:4px}
+
+/* ---------- results ---------- */
+.results{padding:12px 20px 8px}
+.resHead{text-align:center}
+.resTitle{
+  font-size:25px;
+  letter-spacing:-.028em;
+  font-weight:700;
+  margin:8px 0 0;
+  line-height:1.25;
+}
+.resMeta{margin:7px 0 0;color:var(--sec);font-size:11.5px}
+.notice{
+  margin:18px 0 4px;
+  border:1px solid var(--hair);
+  border-left:3px solid var(--switch);
+  border-radius:4px 12px 12px 4px;
+  background:rgba(235,196,124,.16);
+  padding:13px 15px;
+  font-size:12px;
+  line-height:1.6;
+  color:var(--sec);
+}
+.notice strong{color:var(--ink);font-weight:600}
+.resList{list-style:none;margin:8px 0 0;padding:0}
+.res{padding:18px 2px 16px;border-bottom:1px solid var(--hair-soft)}
+.res:last-child{border-bottom:0}
+.res .eyebrow{font-size:10px;letter-spacing:.16em}
+.res h3{
+  font-size:15px;
+  font-weight:600;
+  line-height:1.42;
+  margin:7px 0 12px;
+  letter-spacing:-.012em;
+}
+.bar{margin:9px 0}
+.brow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.blab{font-size:12.5px;line-height:1.4}
+.bval{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--sec);flex:none}
+.track{height:6px;border-radius:3px;background:rgba(56,51,44,.07);overflow:hidden;margin-top:5px}
+.track i{display:block;height:100%;border-radius:3px;background:rgba(56,51,44,.62);transition:width .5s ease}
+.bar.mine .track i{background:var(--switch)}
+.bar.mine .blab{font-weight:600}
+.yours{
+  font-family:var(--label);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  font-size:9px;
+  color:var(--ink);
+  background:rgba(242,193,78,.5);
+  border-radius:999px;
+  padding:2px 7px 1px;
+  margin-left:7px;
+  vertical-align:1px;
+  white-space:nowrap;
+}
+.resActions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
+.resActions .btn.primary{margin-top:0}
+.footNote{
+  margin:0;
+  padding:26px 26px 0;
+  text-align:center;
+  color:var(--sec);
+  font-size:10.5px;
+  letter-spacing:.02em;
+  line-height:1.6;
+}
+
+/* ---------- wide ---------- */
+@media (min-width:760px){
+  .wrap{max-width:900px;padding-bottom:36px}
+  .bar{padding:22px 34px 4px}
+  .wait{padding:22px 34px 10px}
+  .waitGrid{
+    display:grid;
+    grid-template-columns:minmax(240px,300px) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto;
+    align-items:center;
+    column-gap:46px;
+    row-gap:0;
+    text-align:left;
+    padding:14px 0 8px;
+  }
+  .waitArt{display:flex;flex-direction:column;align-items:center;grid-column:1;grid-row:1 / span 4}
+  .dial{width:min(38vw,282px)}
+  .waitGrid > .eyebrow{grid-column:2;grid-row:1;margin:0;align-self:end}
+  .waitCopy{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+  h1.waitHead{margin:8px 0 0;max-width:18ch;font-size:32px}
+  .lede{margin:10px 0 0;max-width:38ch}
+  .clock{grid-column:2;grid-row:3;margin:22px 0 0}
+  .btn.primary{margin:22px 0 0;width:100%;max-width:340px}
+  .waitActions{grid-column:2;grid-row:4;width:100%}
+  .demoRow{margin:18px 0 0;justify-content:flex-start;border-top:0;padding-top:0;max-width:none}
+  .rule{margin:16px 0 14px}
+  .quiz{max-width:640px;margin:0 auto;padding:26px 34px 10px}
+  .quizTop{flex-direction:row;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .card{padding:30px 30px 24px;border-radius:22px}
+  .qtext{font-size:25px;margin:10px 0 22px}
+  .opt{padding:14px 16px;font-size:15.5px}
+  .hint{text-align:left;margin-top:16px}
+  .quiz .fine{text-align:left}
+  .results{max-width:660px;margin:0 auto;padding:22px 34px 10px}
+  .resTitle{font-size:29px}
+}
+@media (min-width:1100px){
+  .wrap{max-width:960px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="bar">
+    <div class="brandline">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+          <path d="M7 6.6h10l2.3 5.4H4.7z" fill="#38332C"/>
+          <path d="M4.7 12h14.6l1.9 5.2H2.8z" fill="#EBC47C" opacity=".55"/>
+          <circle cx="16.4" cy="8.2" r="1.5" fill="#F2C14E" stroke="#38332C" stroke-width=".7"/>
+        </svg>
+        <span class="wordmark">tenq.</span>
+      </span>
+      <button class="demoChip" id="demoChip" type="button" hidden>DEMO</button>
+    </div>
+    <label class="langwrap">
+      <span class="sr-only" id="langLabel">Language</span>
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ko">한국어</option>
+        <option value="ja">日本語</option>
+        <option value="th">ไทย</option>
+        <option value="fr">Français</option>
+      </select>
+    </label>
+  </header>
+
+  <main>
+    <!-- ======== WAITING ======== -->
+    <section class="screen" id="scr-wait" aria-labelledby="w-head">
+      <div class="wait">
+        <div class="waitGrid">
+          <p class="eyebrow" id="w-eyebrow">Global edition</p>
+
+          <div class="waitArt">
+            <div class="dial">
+              <svg id="ringSvg" viewBox="0 0 300 300" role="img" aria-label="Waiting clock">
+                <defs>
+                  <linearGradient id="lampGlow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#EBC47C" stop-opacity=".5"/>
+                    <stop offset=".55" stop-color="#EBC47C" stop-opacity=".14"/>
+                    <stop offset="1" stop-color="#EBC47C" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g id="ringDots"></g>
+                <path d="M100 108 H200 L242 228 H58 Z" fill="url(#lampGlow)"/>
+                <path d="M122 78 H178 L200 108 H100 Z" fill="#38332C"/>
+                <path d="M186 108 V186" stroke="#38332C" stroke-width="1.7" stroke-dasharray="2 4.5" stroke-linecap="round"/>
+                <circle cx="186" cy="192" r="6.6" fill="#F2C14E" stroke="#38332C" stroke-width="1.7"/>
+              </svg>
+            </div>
+            <div class="lockup">
+              <span class="wm">tenq.</span>
+              <span class="slg" id="w-slogan">Ten Questions. One World.</span>
+            </div>
+          </div>
+
+          <div class="waitCopy">
+            <h1 class="waitHead" id="w-head">What's on the world's mind today?</h1>
+            <p class="lede" id="w-sub">Stay curious.</p>
+          </div>
+
+          <div class="clock" style="grid-column:2">
+            <p class="label" id="w-openlabel">Next questions open in</p>
+            <div class="countdown" id="w-count">00:00:00</div>
+            <p class="fine" id="w-clockline">New York 16:54</p>
+          </div>
+
+          <div class="waitActions">
+            <button class="btn primary" id="w-explore" type="button">Explore today's results</button>
+            <div class="demoRow">
+              <span id="w-demolabel">Demo mode</span>
+              <button class="toggle" id="w-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="w-demolabel"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== QUIZ ======== -->
+    <section class="screen" id="scr-quiz" aria-labelledby="q-text">
+      <div class="quiz">
+        <div class="quizTop">
+          <div class="dots" id="q-dots" role="group" aria-label="Progress"></div>
+          <p class="counter" id="q-count">1 / 10</p>
+        </div>
+        <article class="card">
+          <p class="eyebrow" id="q-cat">Food · Preference</p>
+          <h2 class="qtext" id="q-text">&nbsp;</h2>
+          <div class="opts" id="q-opts" role="radiogroup" aria-labelledby="q-text"></div>
+        </article>
+        <div class="quizFoot">
+          <button class="btn ghost" id="q-back" type="button">Back</button>
+          <button class="btn ghost" id="q-reset" type="button">Reset</button>
+        </div>
+        <p class="hint" id="q-hint">You can change earlier answers until you answer the last one.</p>
+        <p class="fine" id="q-status"></p>
+      </div>
+    </section>
+
+    <!-- ======== RESULTS ======== -->
+    <section class="screen" id="scr-results" aria-labelledby="r-title">
+      <div class="results">
+        <div class="resHead">
+          <p class="eyebrow" id="r-eyebrow">Prototype · sample data</p>
+          <h2 class="resTitle" id="r-title">Sample results</h2>
+          <p class="resMeta" id="r-meta"></p>
+        </div>
+        <div class="notice" id="r-notice"></div>
+        <p class="fine" id="r-about" style="text-align:center;margin-top:9px"></p>
+        <ol class="resList" id="r-list"></ol>
+        <div class="resActions">
+          <button class="btn primary" id="r-primary" type="button">Start over</button>
+          <button class="btn ghost" id="r-secondary" type="button">Back to the countdown</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footNote" id="f-note">tenq. is a prototype.</p>
+  <p class="sr-only" aria-live="polite" id="live"></p>
+  <noscript><p class="footNote">This prototype needs JavaScript turned on.</p></noscript>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= storage ================= */
+  var store = {
+    get: function(k, d){
+      try { var v = localStorage.getItem(k); return v === null ? (d === undefined ? null : d) : v; }
+      catch(e){ return d === undefined ? null : d; }
+    },
+    set: function(k, v){ try { localStorage.setItem(k, String(v)); } catch(e){} },
+    del: function(k){ try { localStorage.removeItem(k); } catch(e){} }
+  };
+
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  };
+
+  /* ================= i18n ================= */
+  var LANGS = ["en","ko","ja","th","fr"];
+  var LOCALE = { en:"en-US", ko:"ko-KR", ja:"ja-JP", th:"th-TH", fr:"fr-FR" };
+
+  var STR = {
+    en: {
+      langLabel:"Language", edition:"Global edition", ny:"New York", yourTime:"your time",
+      nextOpen:"Next questions open in", opensLine:"22:00 ET — 09:00 ET",
+      head:"What's on the world's mind today?",
+      sub:"Stay curious.\nShare your thoughts with the world.",
+      explore:"Explore today's results",
+      demo:"Demo mode — preview the ten questions",
+      demoChip:"DEMO",
+      questionWord:"Question", answered:"answered",
+      qCount:function(n){ return n + " / 10"; },
+      back:"Back", reset:"Reset", resetConfirm:"Tap again to clear",
+      hint:"You can change earlier answers until you answer the last one.",
+      openLine:function(t){ return "Questions are open · closes in " + t; },
+      demoLine:"Prototype preview — your answers stay on this device.",
+      rEyebrow:"Prototype · sample data", rTitle:"Sample results",
+      rMeta:function(n, t){ return n + " fictional demo responses · shown " + t; },
+      notice:"<strong>This is a prototype.</strong> The numbers below come from 128 made-up sample answers, so you can see how a result will look. In live operation tenq. shows only responses actually submitted — and when a question has none, it says “No responses yet.”",
+      about:"Demo questions follow what people were discussing on X, 6–7 December 2026. The answers counted here are invented.",
+      yourAnswer:"Your answer", startOver:"Start over", backWait:"Back to the countdown",
+      submittedNote:"Your ten answers are in.", browseNote:"The last edition is closed. New questions open again at 22:00 ET.",
+      footer:"tenq. is a prototype · no accounts, no tracking, no scores",
+      slogan:"Ten Questions. One World.",
+      liveQ:function(n){ return "Question " + n + " of 10"; }
+    },
+    ko: {
+      langLabel:"언어", edition:"글로벌 에디션", ny:"뉴욕", yourTime:"내 시간",
+      nextOpen:"다음 질문까지", opensLine:"22:00 ET — 09:00 ET",
+      head:"오늘, 세계는 무엇을 생각하고 있을까요?",
+      sub:"호기심을 잃지 마세요.\n당신의 생각을 세계와 나누세요.",
+      explore:"오늘의 결과 보기",
+      demo:"체험 모드 · 열 개의 질문을 미리 해 보기",
+      demoChip:"DEMO",
+      questionWord:"질문", answered:"답함",
+      qCount:function(n){ return n + " / 10"; },
+      back:"이전", reset:"초기화", resetConfirm:"한 번 더 누르면 지웁니다",
+      hint:"마지막 질문에 답하기 전까지 앞의 답을 고칠 수 있습니다.",
+      openLine:function(t){ return "질문이 열려 있습니다 · " + t + " 후 마감"; },
+      demoLine:"체험 화면입니다. 답은 이 기기에만 남습니다.",
+      rEyebrow:"프로토타입 · 샘플 데이터", rTitle:"샘플 결과",
+      rMeta:function(n, t){ return "가상 응답 " + n + "개 · " + t + " 집계"; },
+      notice:"<strong>이 화면은 프로토타입입니다.</strong> 아래 숫자는 결과가 어떻게 보이는지 보여 드리기 위한 128개의 가상 응답입니다. 실제 운영에서는 정말로 제출된 응답만 집계하며, 응답이 없는 질문은 “아직 응답이 없습니다”라고 표시합니다.",
+      about:"시연 문항은 2026년 12월 6–7일 X에서 오가던 이야기를 바탕으로 골랐습니다. 응답 수치는 지어낸 것입니다.",
+      yourAnswer:"내 답", startOver:"처음부터", backWait:"카운트다운으로",
+      submittedNote:"열 개의 답이 모두 들어갔습니다.", browseNote:"지난 호는 닫혔습니다. 새 질문은 22:00 ET에 다시 열립니다.",
+      footer:"tenq.는 프로토타입입니다 · 계정도, 추적도, 점수도 없습니다",
+      slogan:"Ten Questions. One World.",
+      liveQ:function(n){ return "질문 " + n + " / 10"; }
+    },
+    ja: {
+      langLabel:"言語", edition:"グローバル版", ny:"ニューヨーク", yourTime:"現地",
+      nextOpen:"次の質問まで", opensLine:"22:00 ET — 09:00 ET",
+      head:"今日、世界は何を考えているのでしょう？",
+      sub:"好奇心を忘れずに。\nあなたの考えを世界と分かち合いましょう。",
+      explore:"今日の結果を見る",
+      demo:"体験モード · 10の質問を先に試す",
+      demoChip:"DEMO",
+      questionWord:"質問", answered:"回答済み",
+      qCount:function(n){ return n + " / 10"; },
+      back:"戻る", reset:"リセット", resetConfirm:"もう一度で消去",
+      hint:"最後の質問に答えるまで、前の答えを直せます。",
+      openLine:function(t){ return "質問受付中 · 締切まで " + t; },
+      demoLine:"体験画面です。答えはこの端末にだけ残ります。",
+      rEyebrow:"プロトタイプ · サンプルデータ", rTitle:"サンプル結果",
+      rMeta:function(n, t){ return "架空の回答 " + n + "件 · " + t + " 集計"; },
+      notice:"<strong>この画面はプロトタイプです。</strong>下の数字は、結果がどう見えるかを示すための128件の架空の回答です。実際の運用では、本当に提出された回答だけを集計し、回答がない質問には「まだ回答はありません」と表示します。",
+      about:"デモの質問は、2026年12月6〜7日にXで交わされていた話題をもとにしています。回答数は架空です。",
+      yourAnswer:"あなたの答え", startOver:"最初から", backWait:"カウントダウンへ",
+      submittedNote:"10の答えがそろいました。", browseNote:"前回の回は終了しました。新しい質問は22:00 ETに開きます。",
+      footer:"tenq.はプロトタイプです · アカウントも追跡も点数もありません",
+      slogan:"Ten Questions. One World.",
+      liveQ:function(n){ return "質問 " + n + " / 10"; }
+    },
+    th: {
+      langLabel:"ภาษา", edition:"ฉบับโลก", ny:"นิวยอร์ก", yourTime:"เวลาของคุณ",
+      nextOpen:"อีกไม่นานคำถามชุดใหม่จะเปิด", opensLine:"22:00 ET — 09:00 ET",
+      head:"วันนี้โลกกำลังคิดถึงอะไรอยู่?",
+      sub:"ช่างสงสัยไว้\nแบ่งปันความคิดของคุณกับโลก",
+      explore:"ดูผลของวันนี้",
+      demo:"โหมดทดลอง · ลองทำสิบคำถามก่อน",
+      demoChip:"DEMO",
+      questionWord:"คำถาม", answered:"ตอบแล้ว",
+      qCount:function(n){ return n + " / 10"; },
+      back:"ย้อนกลับ", reset:"รีเซ็ต", resetConfirm:"แตะอีกครั้งเพื่อล้าง",
+      hint:"แก้คำตอบก่อนหน้าได้จนกว่าจะตอบข้อสุดท้าย",
+      openLine:function(t){ return "คำถามเปิดอยู่ · เหลืออีก " + t; },
+      demoLine:"หน้าทดลอง คำตอบอยู่บนเครื่องนี้เท่านั้น",
+      rEyebrow:"ต้นแบบ · ข้อมูลตัวอย่าง", rTitle:"ผลตัวอย่าง",
+      rMeta:function(n, t){ return "คำตอบสมมติ " + n + " ชุด · รวมเมื่อ " + t; },
+      notice:"<strong>หน้านี้เป็นต้นแบบ</strong> ตัวเลขด้านล่างมาจากคำตอบตัวอย่างสมมติ 128 ชุด เพื่อให้เห็นว่าผลลัพธ์จะมีหน้าตาอย่างไร ในการใช้งานจริง tenq. จะแสดงเฉพาะคำตอบที่ส่งมาจริงเท่านั้น และถ้ายังไม่มีคำตอบจะแสดงว่า “ยังไม่มีคำตอบ”",
+      about:"คำถามตัวอย่างอิงจากสิ่งที่ผู้คนพูดถึงบน X ระหว่าง 6–7 ธันวาคม 2026 ตัวเลขคำตอบเป็นเรื่องสมมติ",
+      yourAnswer:"คำตอบของคุณ", startOver:"เริ่มใหม่", backWait:"กลับไปนับถอยหลัง",
+      submittedNote:"คำตอบสิบข้อของคุณส่งแล้ว", browseNote:"ฉบับล่าสุดปิดแล้ว คำถามชุดใหม่จะเปิดอีกครั้งเวลา 22:00 ET",
+      footer:"tenq. เป็นต้นแบบ · ไม่มีบัญชี ไม่มีการติดตาม ไม่มีคะแนน",
+      slogan:"Ten Questions. One World.",
+      liveQ:function(n){ return "คำถาม " + n + " จาก 10"; }
+    },
+    fr: {
+      langLabel:"Langue", edition:"Édition mondiale", ny:"New York", yourTime:"chez vous",
+      nextOpen:"Prochaines questions dans", opensLine:"22:00 ET — 09:00 ET",
+      head:"À quoi le monde pense-t-il aujourd'hui ?",
+      sub:"Restez curieux.\nPartagez vos idées avec le monde.",
+      explore:"Voir les résultats du jour",
+      demo:"Mode démo — essayer les dix questions",
+      demoChip:"DEMO",
+      questionWord:"Question", answered:"répondue",
+      qCount:function(n){ return n + " / 10"; },
+      back:"Retour", reset:"Réinitialiser", resetConfirm:"Appuyez encore pour effacer",
+      hint:"Vous pouvez modifier vos réponses jusqu'à la dernière question.",
+      openLine:function(t){ return "Questions ouvertes · fermeture dans " + t; },
+      demoLine:"Aperçu du prototype — vos réponses restent sur cet appareil.",
+      rEyebrow:"Prototype · données d'exemple", rTitle:"Résultats d'exemple",
+      rMeta:function(n, t){ return n + " réponses fictives · agrégées à " + t; },
+      notice:"<strong>Cette page est un prototype.</strong> Les chiffres ci-dessous viennent de 128 réponses fictives, pour montrer à quoi ressemblera un résultat. En production, tenq. n'affiche que les réponses réellement envoyées — et « Pas encore de réponses » lorsqu'il n'y en a aucune.",
+      about:"Les questions de démo suivent les sujets discutés sur X les 6 et 7 décembre 2026. Les réponses comptées ici sont fictives.",
+      yourAnswer:"Votre réponse", startOver:"Recommencer", backWait:"Retour au compte à rebours",
+      submittedNote:"Vos dix réponses sont enregistrées.", browseNote:"La dernière édition est fermée. Les nouvelles questions reviennent à 22:00 ET.",
+      footer:"tenq. est un prototype · sans compte, sans suivi, sans score",
+      slogan:"Ten Questions. One World.",
+      liveQ:function(n){ return "Question " + n + " sur 10"; }
+    }
+  };
+
+  /* ================= content ================= */
+  /* Demo questions follow what was being discussed on X on 6–7 Dec 2026.
+     Counts are invented sample values; the page says so. */
+  var OPT_IDS = [
+    ["deep","started","waiting","notmygame"],
+    ["opening","weekday","stream","skip"],
+    ["team","hosts","deathgroup","mascot"],
+    ["yes","little","no","none"],
+    ["done","half","notyet","nogifts"],
+    ["camera","look","clear","warm"],
+    ["privacy","accuracy","speed","cost"],
+    ["binge","nightly","live","later"],
+    ["baked","family","sweets","drinks"],
+    ["person","place","made","unplanned"]
+  ];
+  var COUNTS = [
+    [61,24,31,12],
+    [38,41,37,12],
+    [46,30,33,19],
+    [27,49,38,14],
+    [22,34,58,14],
+    [31,52,33,12],
+    [58,41,18,11],
+    [44,29,26,29],
+    [35,41,30,22],
+    [38,27,24,39]
+  ];
+
+  var CONTENT = {
+    en: [
+      {c:"Games · Experience", q:"GTA 6 is finally out. Where are you with it?", o:["Deep in it","Just getting started","Waiting for the right moment","Not my kind of game"]},
+      {c:"Film · Preference", q:"Avengers: Doomsday is almost here, and the promos are everywhere. How do you see a film everyone's talking about?", o:["Opening night, no spoilers","A quiet weekday show","Wait for streaming","I'll skip the hype"]},
+      {c:"Sport · Perception", q:"The 2027 Women's World Cup draw is this week, with Brazil hosting. What do you look at first?", o:["Where my team lands","How the hosts will do","A group of death","The mascot and the posters"]},
+      {c:"Music · Perception", q:"This year's Grammy nominations are out. Do awards change what you listen to?", o:["Yes — I check the nominees","A little","No — I find my own","I don't follow awards"]},
+      {c:"Everyday · Behaviour", q:"The holidays are close. How is your gift shopping going?", o:["Done and wrapped","Halfway there","Not started yet","I don't do gifts"]},
+      {c:"Sky · Experience", q:"The last full moon of 2026 rises on Christmas Eve. Would you step outside to see it?", o:["With a camera","Just to look up","If the sky is clear","I'd rather stay warm"]},
+      {c:"AI · Opinion", q:"AI can now run inside a company's own data centre. When AI handles your work, what matters most?", o:["That my data stays private","That the answer is right","That it is fast","That it costs little"]},
+      {c:"Streaming · Preference", q:"The final season of Stranger Things is drawing to a close. How do you watch a finale?", o:["All at once, overnight","One episode a night","With friends, live","I'm saving it for later"]},
+      {c:"Food · Preference", q:"Holiday groceries are being bought. Which food makes the season feel real?", o:["Something baked","A family dish","Chocolate and sweets","The drinks"]},
+      {c:"Year · Reflection", q:"2026 is almost over. Which of these will you remember longest?", o:["A person","A place","Something I made","A moment I didn't plan"]}
+    ],
+    ko: [
+      {c:"게임 · 경험", q:"GTA 6이 드디어 나왔습니다. 지금 어디쯤인가요?", o:["한참 빠져 있어요","이제 시작했어요","때를 기다리는 중이에요","제 취향은 아니에요"]},
+      {c:"영화 · 선호", q:"‘어벤져스: 둠스데이’ 개봉이 코앞이고 예고가 도처에 깔렸습니다. 모두가 말하는 화제작, 어떻게 보시나요?", o:["개봉 첫날, 스포일러 없이","한적한 평일 상영","스트리밍으로","유행은 건너뜁니다"]},
+      {c:"스포츠 · 인식", q:"브라질에서 열리는 2027 여자 월드컵 조 추첨이 이번 주입니다. 가장 먼저 보는 것은?", o:["내 응원팀이 뽑힌 조","개최국 브라질의 성적","죽음의 조","마스코트와 포스터"]},
+      {c:"음악 · 인식", q:"올해 그래미 후보가 발표됐습니다. 시상식이 당신이 듣는 음악을 바꾸나요?", o:["네 — 후보를 챙겨 듣습니다","조금은요","아니요 — 제가 찾아 듣습니다","시상식은 챙기지 않습니다"]},
+      {c:"일상 · 행동", q:"연말이 코앞입니다. 선물 준비는 어떻게 되어가나요?", o:["다 사서 포장까지 했어요","절반쯤 했어요","아직 시작도 못 했어요","선물은 하지 않아요"]},
+      {c:"하늘 · 경험", q:"2026년의 마지막 보름달이 크리스마스 이브에 뜹니다. 밖에 나가 볼까요?", o:["카메라를 들고 나갑니다","그냥 올려다보러 나갑니다","하늘이 맑다면요","따뜻한 방에 있을래요"]},
+      {c:"AI · 의견", q:"이제 AI를 회사 자체 데이터센터 안에서 돌릴 수 있게 됐습니다. AI가 당신의 일을 맡을 때 가장 중요한 것은?", o:["내 데이터가 밖으로 나가지 않는 것","답이 정확한 것","빠른 것","비용이 적게 드는 것"]},
+      {c:"스트리밍 · 선호", q:"‘기묘한 이야기’ 마지막 시즌이 끝을 향해 갑니다. 마지막화는 어떻게 보시나요?", o:["밤새 한 번에","하루 한 편씩","친구들과 실시간으로","아껴 두었다가 나중에"]},
+      {c:"음식 · 선호", q:"연말 장을 보는 계절입니다. 이 계절을 실감하게 하는 음식은?", o:["갓 구운 것","집안의 한 접시","초콜릿과 과자","마시는 것"]},
+      {c:"한 해 · 회고", q:"2026년도 거의 끝났습니다. 가장 오래 기억에 남을 것은?", o:["한 사람","한 장소","내가 만든 것","계획에 없던 순간"]}
+    ],
+    ja: [
+      {c:"ゲーム · 経験", q:"GTA 6がついに発売。今どこまで進んでいますか？", o:["どっぷり浸かっている","始めたばかり","その気になるまで待つ","自分の好みではない"]},
+      {c:"映画 · 好み", q:"『アベンジャーズ／ドゥームズデイ』の公開が近づき、予告編があちこちに。話題作はどう観ますか？", o:["初日に、ネタバレなしで","平日の静かな回","配信を待つ","流行には乗らない"]},
+      {c:"スポーツ · 知覚", q:"ブラジル開催の2027女子ワールドカップ抽選が今週。最初に気になるのは？", o:["自分の応援チームの組","開催国ブラジルの行方","死の組","マスコットとポスター"]},
+      {c:"音楽 · 知覚", q:"今年のグラミー候補が発表されました。授賞は聴く音楽を変えますか？", o:["はい — 候補を聴く","少しは","いいえ — 自分で探す","授賞式は追わない"]},
+      {c:"日常 · 行動", q:"年末が近づいてきました。贈り物の準備はどうですか？", o:["買って包み終えた","半分くらい","まだ始めていない","贈り物はしない"]},
+      {c:"空 · 経験", q:"2026年最後の満月がクリスマスイブに昇ります。外に出て見ますか？", o:["カメラを持って","ただ見上げに","空が晴れていれば","暖かい部屋にいたい"]},
+      {c:"AI · 意見", q:"AIを自社のデータセンター内で動かせるようになりました。AIが仕事を担うとき、一番大事なのは？", o:["データが外に出ないこと","答えが正確なこと","速いこと","費用が少ないこと"]},
+      {c:"配信 · 好み", q:"『ストレンジャー・シングス』最終シーズンが終わりに近づいています。最終話はどう観ますか？", o:["一気に夜通し","一晩に一話ずつ","友達と同時に","取っておいて後で"]},
+      {c:"食 · 好み", q:"年末の買い出しの季節。季節を感じさせる食べ物は？", o:["焼き菓子","家の一品","チョコレートとお菓子","飲み物"]},
+      {c:"一年 · 回想", q:"2026年ももうすぐ終わり。一番長く覚えているのは？", o:["ある人","ある場所","自分が作ったもの","予定になかった瞬間"]}
+    ],
+    th: [
+      {c:"เกม · ประสบการณ์", q:"GTA 6 ออกแล้ว ตอนนี้คุณอยู่ตรงไหน", o:["เล่นหนักมาก","เพิ่งเริ่ม","รอจังหวะที่ใช่","ไม่ใช่แนวของฉัน"]},
+      {c:"หนัง · ความชอบ", q:"Avengers: Doomsday ใกล้ฉายแล้ว โปรโมชันเต็มไปหมด หนังที่ใคร ๆ ก็พูดถึง คุณดูแบบไหน", o:["รอบแรก ไม่สปอยล์","รอบวันธรรมดาที่คนน้อย","รอดูสตรีม","ข้ามกระแสไป"]},
+      {c:"กีฬา · การรับรู้", q:"การจับสลากฟุตบอลหญิงโลก 2027 ที่บราซิลเป็นเจ้าภาพมีขึ้นสัปดาห์นี้ คุณดูอะไรก่อน", o:["สายของทีมที่เชียร์","เจ้าภาพบราซิลจะเป็นอย่างไร","สายมรณะ","มาสคอตกับโปสเตอร์"]},
+      {c:"ดนตรี · การรับรู้", q:"ผู้เข้าชิงรางวัลแกรมมี่ปีนี้ออกแล้ว รางวัลเปลี่ยนสิ่งที่คุณฟังไหม", o:["เปลี่ยน — ตามฟังผู้เข้าชิง","นิดหน่อย","ไม่เปลี่ยน — ฉันหาเอง","ไม่ตามรางวัล"]},
+      {c:"ชีวิตประจำวัน · พฤติกรรม", q:"เทศกาลใกล้เข้ามาแล้ว การซื้อของขวัญของคุณเป็นอย่างไร", o:["ซื้อครบห่อแล้ว","ครึ่งทาง","ยังไม่เริ่ม","ไม่ให้ของขวัญ"]},
+      {c:"ท้องฟ้า · ประสบการณ์", q:"พระจันทร์เต็มดวงดวงสุดท้ายของปี 2026 ขึ้นในคืนคริสต์มาสอีฟ คุณจะออกไปดูไหม", o:["พร้อมกล้อง","แค่ออกไปมอง","ถ้าท้องฟ้าโปร่ง","ขออยู่ในที่อุ่นดีกว่า"]},
+      {c:"AI · ความเห็น", q:"ตอนนี้ AI รันในศูนย์ข้อมูลของบริษัทเองได้แล้ว เมื่อ AI ทำงานให้คุณ อะไรสำคัญที่สุด", o:["ข้อมูลไม่รั่วไหล","คำตอบถูกต้อง","เร็ว","ค่าใช้จ่ายต่ำ"]},
+      {c:"สตรีมมิ่ง · ความชอบ", q:"ซีซันสุดท้ายของ Stranger Things กำลังจะจบ คุณดูตอนจบแบบไหน", o:["ดูรวดเดียวข้ามคืน","คืนละตอน","ดูพร้อมเพื่อนแบบสด","เก็บไว้ดูทีหลัง"]},
+      {c:"อาหาร · ความชอบ", q:"ถึงเวลาซื้อของเข้าบ้านช่วงเทศกาล อาหารอะไรทำให้รู้สึกถึงเทศกาลจริง ๆ", o:["ของอบใหม่ ๆ","อาหารประจำบ้าน","ช็อกโกแลตและขนม","เครื่องดื่ม"]},
+      {c:"ปี · การย้อนคิด", q:"ปี 2026 ใกล้จบแล้ว คุณจะจำสิ่งไหนได้นานที่สุด", o:["คนคนหนึ่ง","สถานที่หนึ่ง","สิ่งที่ฉันทำขึ้น","ช่วงเวลาที่ไม่ได้วางแผน"]}
+    ],
+    fr: [
+      {c:"Jeu · Expérience", q:"GTA 6 est enfin sorti. Où en êtes-vous ?", o:["À fond dedans","Je commence à peine","J'attends le bon moment","Ce n'est pas mon genre"]},
+      {c:"Cinéma · Préférence", q:"Avengers: Doomsday arrive, et les bandes-annonces sont partout. Comment voyez-vous un film dont tout le monde parle ?", o:["Le soir de sortie, sans spoiler","Une séance calme en semaine","Attendre le streaming","Je passe la hype"]},
+      {c:"Sport · Perception", q:"Le tirage de la Coupe du monde féminine 2027, organisée par le Brésil, a lieu cette semaine. Que regardez-vous en premier ?", o:["La poule de mon équipe","La performance des hôtes","Un groupe de la mort","La mascotte et les affiches"]},
+      {c:"Musique · Perception", q:"Les nominations aux Grammy sont tombées. Les prix changent-ils ce que vous écoutez ?", o:["Oui — j'écoute les nommés","Un peu","Non — je cherche moi-même","Je ne suis pas les prix"]},
+      {c:"Quotidien · Comportement", q:"Les fêtes approchent. Où en sont vos cadeaux ?", o:["Achetés et emballés","À moitié","Pas encore commencé","Je n'offre pas de cadeaux"]},
+      {c:"Ciel · Expérience", q:"La dernière pleine lune de 2026 se lève à la veille de Noël. Sortiriez-vous la voir ?", o:["Avec un appareil photo","Juste pour lever les yeux","Si le ciel est dégagé","Je préfère rester au chaud"]},
+      {c:"IA · Opinion", q:"Une IA peut désormais tourner dans le centre de données d'une entreprise. Quand une IA fait votre travail, qu'est-ce qui compte le plus ?", o:["Que mes données restent privées","Que la réponse soit juste","Que ce soit rapide","Que ça coûte peu"]},
+      {c:"Streaming · Préférence", q:"La dernière saison de Stranger Things s'achève. Comment regardez-vous un final ?", o:["Tout d'un coup, dans la nuit","Un épisode par soir","En direct avec des amis","Je le garde pour plus tard"]},
+      {c:"Cuisine · Préférence", q:"C'est le temps des courses de fêtes. Quel aliment rend la saison réelle ?", o:["Quelque chose de cuit au four","Un plat de famille","Chocolat et sucreries","Les boissons"]},
+      {c:"Année · Réflexion", q:"2026 s'achève. De quoi vous souviendrez-vous le plus longtemps ?", o:["Une personne","Un lieu","Quelque chose que j'ai fait","Un moment imprévu"]}
+    ]
+  };
+
+  /* ================= time (America/New_York) ================= */
+  var TZ = "America/New_York";
+  var OPEN_MIN = 22 * 60;
+  var CLOSE_MIN = 9 * 60;
+  var etFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
+
+  function etParts(date){
+    var p = {};
+    var parts = etFmt.formatToParts(date);
+    for (var i = 0; i < parts.length; i++){
+      if (parts[i].type !== "literal") p[parts[i].type] = parts[i].value;
+    }
+    return {
+      y: +p.year, m: +p.month, d: +p.day,
+      h: (+p.hour) % 24, mi: +p.minute, s: +p.second
+    };
+  }
+
+  function tzOffsetMs(date){
+    var p = etParts(date);
+    var wall = Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s);
+    var actual = Math.floor(date.getTime() / 1000) * 1000;
+    return wall - actual;
+  }
+
+  function zonedWallToUtc(y, m, d, h, mi, s){
+    var wall = Date.UTC(y, m - 1, d, h, mi, s || 0);
+    var guess = wall - tzOffsetMs(new Date(wall));
+    guess = wall - tzOffsetMs(new Date(guess));
+    return guess;
+  }
+
+  function windowState(now){
+    now = now || Date.now();
+    var p = etParts(new Date(now));
+    var mins = p.h * 60 + p.mi + p.s / 60;
+    var isOpen = mins >= OPEN_MIN || mins < CLOSE_MIN;
+    var nextOpen, closeAt, lastClose;
+    if (isOpen){
+      nextOpen = zonedWallToUtc(p.y, p.m, p.d + 1, 22, 0, 0);
+      if (mins < CLOSE_MIN){
+        closeAt = zonedWallToUtc(p.y, p.m, p.d, 9, 0, 0);
+        lastClose = zonedWallToUtc(p.y, p.m, p.d - 1, 9, 0, 0);
+      } else {
+        closeAt = zonedWallToUtc(p.y, p.m, p.d + 1, 9, 0, 0);
+        lastClose = zonedWallToUtc(p.y, p.m, p.d, 9, 0, 0);
+      }
+    } else {
+      nextOpen = zonedWallToUtc(p.y, p.m, p.d, 22, 0, 0);
+      lastClose = zonedWallToUtc(p.y, p.m, p.d, 9, 0, 0);
+      closeAt = zonedWallToUtc(p.y, p.m, p.d + 1, 9, 0, 0);
+    }
+    return { isOpen:isOpen, nextOpen:nextOpen, closeAt:closeAt, lastClose:lastClose, now:now };
+  }
+
+  function fmtDur(ms){
+    ms = Math.max(0, ms);
+    var total = Math.floor(ms / 1000);
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    var pad = function(n){ return String(n).padStart(2, "0"); };
+    return pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+
+  function fmtNY(date){
+    return new Intl.DateTimeFormat(LOCALE[state.lang], {
+      timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(date);
+  }
+  function fmtLocal(date){
+    return new Intl.DateTimeFormat(LOCALE[state.lang], {
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(date);
+  }
+  function fmtStamp(date){
+    var opts = { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+    if (state.lang === "ko") opts = { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+    if (state.lang === "ja") opts = { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+    return new Intl.DateTimeFormat(LOCALE[state.lang], opts).format(date);
+  }
+
+  /* ================= state ================= */
+  var state = {
+    lang: "en",
+    demo: false,
+    answers: new Array(10).fill(null),
+    submitted: false,
+    qi: 0,
+    screen: "waiting",
+    mode: "browse",
+    lock: false
+  };
+
+  function detectLang(){
+    var l = (navigator.language || "en").slice(0, 2).toLowerCase();
+    return LANGS.indexOf(l) >= 0 ? l : "en";
+  }
+
+  function loadState(){
+    var saved = store.get("tenq.lang", null);
+    state.lang = saved && LANGS.indexOf(saved) >= 0 ? saved : detectLang();
+    state.demo = store.get("tenq.demo") === "1";
+    state.submitted = store.get("tenq.submitted") === "1";
+    for (var i = 0; i < 10; i++){
+      var v = store.get("tenq.a" + (i + 1), null);
+      var ok = QUESTIONS[i].opts.filter(function(o){ return o.id === v; }).length > 0;
+      state.answers[i] = ok ? v : null;
+    }
+    if (state.answers.some(function(a){ return !a; })) state.submitted = false;
+
+    var ed = store.get("tenq.edition", null);
+    var today = editionId();
+    if (ed !== today){
+      for (var j = 0; j < 10; j++){
+        state.answers[j] = null;
+        store.del("tenq.a" + (j + 1));
+      }
+      state.submitted = false;
+      store.del("tenq.submitted");
+      store.set("tenq.edition", today);
+    }
+  }
+
+  function firstUnanswered(){
+    for (var i = 0; i < 10; i++){ if (!state.answers[i]) return i; }
+    return -1;
+  }
+
+  function editionId(){
+    var p = etParts(new Date());
+    var d = new Date(Date.UTC(p.y, p.m - 1, p.d));
+    if (p.h < 22) d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function t(){ return STR[state.lang]; }
+
+  /* ================= dom ================= */
+  var ringDots = [];
+  function buildRing(){
+    var g = $("#ringDots");
+    var html = "";
+    for (var i = 0; i < 12; i++){
+      var a = (-90 + i * 30) * Math.PI / 180;
+      var x = (150 + 136 * Math.cos(a)).toFixed(2);
+      var y = (150 + 136 * Math.sin(a)).toFixed(2);
+      html += '<g class="rdot" data-i="' + i + '">' +
+              '<circle class="rd" cx="' + x + '" cy="' + y + '" r="6.6"/>' +
+              '<circle class="rc" cx="' + x + '" cy="' + y + '" r="2.7"/>' +
+              '</g>';
+    }
+    g.innerHTML = html;
+    ringDots = $$("#ringDots .rdot");
+  }
+
+  function buildProgress(){
+    var box = $("#q-dots");
+    var html = "";
+    for (var i = 0; i < 10; i++){
+      html += '<button class="pdot" type="button" data-i="' + i + '"></button>';
+    }
+    box.innerHTML = html;
+  }
+
+  /* ================= render: waiting ================= */
+  function paintRing(win){
+    var span = win.nextOpen - win.lastClose;
+    var frac = span > 0 ? Math.min(1, Math.max(0, (win.now - win.lastClose) / span)) : 0;
+    var cur = Math.floor(frac * 12);
+    if (cur > 11) cur = 11;
+    for (var i = 0; i < ringDots.length; i++){
+      ringDots[i].classList.toggle("elapsed", i < cur);
+      ringDots[i].classList.toggle("current", i === cur);
+      ringDots[i].classList.toggle("remain", i > cur);
+    }
+  }
+
+  function clockLine(win){
+    var s = t();
+    return s.opensLine + " · " + s.yourTime + " " + fmtLocal(new Date(win.now));
+  }
+
+  function kicker(win){
+    var s = t();
+    return s.edition + " · " + s.ny + " " + fmtNY(new Date(win.now));
+  }
+
+  function renderWaiting(){
+    var s = t();
+    var win = windowState();
+    $("#w-eyebrow").textContent = kicker(win);
+    $("#w-head").textContent = s.head;
+    $("#w-sub").textContent = s.sub;
+    $("#w-openlabel").textContent = s.nextOpen;
+    $("#w-clockline").textContent = clockLine(win);
+    $("#w-explore").textContent = s.explore;
+    $("#w-demolabel").textContent = s.demo;
+    $("#w-slogan").textContent = s.slogan;
+    $("#w-toggle").setAttribute("aria-checked", state.demo ? "true" : "false");
+    $("#w-count").textContent = fmtDur(win.nextOpen - win.now);
+    paintRing(win);
+    $("#ringSvg").setAttribute("aria-label", s.nextOpen + " " + fmtDur(win.nextOpen - win.now));
+  }
+
+  /* ================= render: quiz ================= */
+  function renderQuiz(){
+    var s = t();
+    var q = QUESTIONS[state.qi];
+
+    $("#q-cat").textContent = q.cat[state.lang];
+    $("#q-text").textContent = q.text[state.lang];
+    $("#q-count").textContent = s.qCount(state.qi + 1);
+    $("#q-hint").textContent = s.hint;
+    $("#q-back").textContent = s.back;
+    if (!$("#q-reset").classList.contains("armed")) $("#q-reset").textContent = s.reset;
+    $("#q-back").disabled = state.qi === 0;
+
+    var opts = $("#q-opts");
+    var html = "";
+    for (var i = 0; i < q.opts.length; i++){
+      var o = q.opts[i];
+      var on = state.answers[state.qi] === o.id;
+      html += '<button class="opt" type="button" role="radio" data-oi="' + i + '" aria-checked="' + (on ? "true" : "false") + '">' +
+              '<span class="k">' + String.fromCharCode(65 + i) + '</span>' +
+              '<span class="ol">' + esc(o.label[state.lang]) + '</span>' +
+              '</button>';
+    }
+    opts.innerHTML = html;
+    opts.setAttribute("aria-label", s.liveQ(state.qi + 1));
+
+    paintProgress();
+    paintQuizStatus();
+    $("#demoChip").hidden = !state.demo;
+    $("#demoChip").textContent = s.demoChip;
+  }
+
+  function paintQuizStatus(){
+    var s = t();
+    var win = windowState();
+    $("#q-status").textContent = state.demo ? s.demoLine : s.openLine(fmtDur(win.closeAt - win.now));
+  }
+
+  function paintProgress(){
+    var s = t();
+    var dots = $$("#q-dots .pdot");
+    var first = firstUnanswered();
+    for (var i = 0; i < dots.length; i++){
+      var b = dots[i];
+      var done = !!state.answers[i];
+      b.classList.toggle("done", done && i !== state.qi);
+      b.classList.toggle("now", i === state.qi);
+      b.disabled = !(done || i === first || i === state.qi);
+      b.setAttribute("aria-label", s.questionWord + " " + (i + 1) + (done ? " · " + s.answered : ""));
+      b.setAttribute("aria-current", i === state.qi ? "step" : "false");
+    }
+  }
+
+  /* ================= render: results ================= */
+  function pctList(ns){
+    var tot = ns.reduce(function(a, b){ return a + b; }, 0);
+    var raw = ns.map(function(n){ return n / tot * 100; });
+    var base = raw.map(function(v){ return Math.floor(v); });
+    var rem = 100 - base.reduce(function(a, b){ return a + b; }, 0);
+    var order = raw.map(function(v, i){ return [v - base[i], i]; })
+      .sort(function(a, b){ return b[0] - a[0]; });
+    for (var i = 0; i < rem; i++){ base[order[i][1]] += 1; }
+    return base;
+  }
+
+  function renderResults(){
+    var s = t();
+    var win = windowState();
+    var total = 128;
+    $("#r-eyebrow").textContent = s.rEyebrow;
+    $("#r-title").textContent = s.rTitle;
+    $("#r-meta").textContent = s.rMeta(total, fmtStamp(new Date()));
+    $("#r-notice").innerHTML = s.notice;
+    $("#demoChip").hidden = !state.demo;
+    $("#demoChip").textContent = s.demoChip;
+
+    var subs = state.mode === "submitted";
+    var lead = $("#r-lead");
+    if (!lead){
+      lead = document.createElement("p");
+      lead.id = "r-lead";
+      lead.className = "hint";
+      lead.style.marginTop = "12px";
+      $("#r-notice").parentNode.insertBefore(lead, $("#r-notice").nextSibling);
+    }
+    lead.textContent = subs ? s.submittedNote : s.browseNote;
+    $("#r-about").textContent = s.about;
+
+    var list = $("#r-list");
+    var html = "";
+    for (var i = 0; i < QUESTIONS.length; i++){
+      var q = QUESTIONS[i];
+      var counts = q.opts.map(function(o){ return o.n; });
+      var pcts = pctList(counts);
+      var mine = state.answers[i];
+      var rows = "";
+      for (var j = 0; j < q.opts.length; j++){
+        var o = q.opts[j];
+        var isMine = mine === o.id;
+        rows += '<div class="bar' + (isMine ? " mine" : "") + '">' +
+                  '<div class="brow">' +
+                    '<span class="blab">' + esc(o.label[state.lang]) +
+                      (isMine ? '<span class="yours">' + esc(s.yourAnswer) + '</span>' : '') +
+                    '</span>' +
+                    '<span class="bval">' + pcts[j] + '%</span>' +
+                  '</div>' +
+                  '<div class="track"><i style="width:' + pcts[j] + '%"></i></div>' +
+                '</div>';
+      }
+      html += '<li class="res">' +
+                '<p class="eyebrow">' + String(i + 1).padStart(2, "0") + " · " + esc(q.cat[state.lang]) + '</p>' +
+                '<h3>' + esc(q.text[state.lang]) + '</h3>' +
+                rows +
+              '</li>';
+    }
+    list.innerHTML = html;
+
+    var canAnswer = state.demo || win.isOpen;
+    var primary = $("#r-primary");
+    var secondary = $("#r-secondary");
+    if (subs && canAnswer){
+      primary.hidden = false;
+      primary.textContent = s.startOver;
+      secondary.hidden = true;
+    } else if (subs){
+      primary.hidden = true;
+      secondary.hidden = false;
+      secondary.textContent = s.backWait;
+    } else {
+      primary.hidden = false;
+      primary.textContent = s.backWait;
+      secondary.hidden = !canAnswer;
+      secondary.textContent = s.startOver;
+    }
+  }
+
+  /* ================= screens ================= */
+  function show(name){
+    state.screen = name;
+    $("#scr-wait").classList.toggle("active", name === "waiting");
+    $("#scr-quiz").classList.toggle("active", name === "quiz");
+    $("#scr-results").classList.toggle("active", name === "results");
+    document.body.dataset.screen = name;
+    window.scrollTo(0, 0);
+  }
+
+  function render(){
+    document.documentElement.lang = state.lang;
+    $("#lang").value = state.lang;
+    $("#langLabel").textContent = t().langLabel;
+    $("#lang").setAttribute("aria-label", t().langLabel);
+    $("#f-note").textContent = t().footer;
+
+    if (state.screen === "waiting") renderWaiting();
+    else if (state.screen === "quiz") renderQuiz();
+    else renderResults();
+  }
+
+  function enterQuiz(){
+    var idx = firstUnanswered();
+    state.qi = idx === -1 ? 9 : idx;
+    if (state.answers.every(function(a){ return !!a; }) && state.submitted){
+      state.mode = "submitted";
+      show("results");
+      render();
+      return;
+    }
+    show("quiz");
+    render();
+  }
+
+  function enterWaiting(){
+    show("waiting");
+    render();
+  }
+
+  function enterResults(mode){
+    state.mode = mode;
+    show("results");
+    render();
+  }
+
+  function chooseStart(){
+    var win = windowState();
+    if (state.submitted && state.answers.every(function(a){ return !!a; })){
+      enterResults("submitted");
+      return;
+    }
+    if (state.demo || win.isOpen){
+      enterQuiz();
+    } else {
+      enterWaiting();
+    }
+  }
+
+  /* ================= actions ================= */
+  function answer(oi){
+    if (state.lock) return;
+    var q = QUESTIONS[state.qi];
+    var opt = q.opts[oi];
+    if (!opt) return;
+    state.answers[state.qi] = opt.id;
+    store.set("tenq.a" + (state.qi + 1), opt.id);
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
+
+    // paint the chosen row at once
+    var opts = $$("#q-opts .opt");
+    for (var i = 0; i < opts.length; i++){
+      opts[i].setAttribute("aria-checked", i === oi ? "true" : "false");
+    }
+    paintProgress();
+
+    state.lock = true;
+    var isLast = state.qi === 9;
+    var complete = state.answers.every(function(a){ return !!a; });
+    setTimeout(function(){
+      state.lock = false;
+      if (isLast && complete){
+        state.submitted = true;
+        store.set("tenq.submitted", "1");
+        announce(STR[state.lang].submittedNote);
+        enterResults("submitted");
+      } else if (isLast){
+        paintQuizStatus();
+      } else {
+        goTo(state.qi + 1);
+      }
+    }, 200);
+  }
+
+  function goTo(i){
+    if (i < 0 || i > 9) return;
+    if (!state.answers[i] && i > (firstUnanswered() === -1 ? 9 : firstUnanswered())) return;
+    state.qi = i;
+    if (state.screen !== "quiz"){ show("quiz"); }
+    renderQuiz();
+    var head = $("#q-text");
+    head.setAttribute("tabindex", "-1");
+    try { head.focus({ preventScroll: true }); } catch(e){}
+    announce(STR[state.lang].liveQ(i + 1));
+  }
+
+  function announce(msg){
+    var live = $("#live");
+    live.textContent = "";
+    setTimeout(function(){ live.textContent = msg; }, 60);
+  }
+
+  var resetArmed = false, resetTimer = null;
+  function disarmReset(){
+    resetArmed = false;
+    if (resetTimer){ clearTimeout(resetTimer); resetTimer = null; }
+    var b = $("#q-reset");
+    b.classList.remove("armed");
+    b.textContent = t().reset;
+  }
+  function toggleReset(){
+    if (!resetArmed){
+      resetArmed = true;
+      var b = $("#q-reset");
+      b.classList.add("armed");
+      b.textContent = t().resetConfirm;
+      resetTimer = setTimeout(disarmReset, 3200);
+      return;
+    }
+    disarmReset();
+    clearAll();
+    goTo(0);
+  }
+  function clearAll(){
+    for (var i = 0; i < 10; i++){
+      state.answers[i] = null;
+      store.del("tenq.a" + (i + 1));
+    }
+    state.submitted = false;
+    store.del("tenq.submitted");
+    state.qi = 0;
+  }
+
+  function setDemo(on){
+    state.demo = !!on;
+    store.set("tenq.demo", on ? "1" : "0");
+    $("#w-toggle").setAttribute("aria-checked", on ? "true" : "false");
+    $("#demoChip").hidden = !on;
+    if (on){
+      enterQuiz();
+    } else if (windowState().isOpen){
+      chooseStart();
+    } else {
+      enterWaiting();
+    }
+  }
+
+  /* ================= tick ================= */
+  var lastOpen = null;
+  function tick(){
+    var win = windowState();
+    if (state.screen === "waiting"){
+      $("#w-eyebrow").textContent = kicker(win);
+      $("#w-count").textContent = fmtDur(win.nextOpen - win.now);
+      $("#w-clockline").textContent = clockLine(win);
+      paintRing(win);
+    } else if (state.screen === "quiz"){
+      if (!state.demo) $("#q-status").textContent = t().openLine(fmtDur(win.closeAt - win.now));
+    }
+
+    if (!state.demo){
+      if (win.isOpen && state.screen === "waiting"){
+        enterQuiz();
+      } else if (!win.isOpen && state.screen === "quiz"){
+        enterWaiting();
+      }
+    }
+  }
+
+  /* ================= wiring ================= */
+  function wire(){
+    $("#lang").addEventListener("change", function(e){
+      var v = e.target.value;
+      if (LANGS.indexOf(v) < 0) return;
+      state.lang = v;
+      store.set("tenq.lang", v);
+      resetArmed = false;
+      render();
+    });
+
+    $("#w-explore").addEventListener("click", function(){ enterResults("browse"); });
+    $("#w-toggle").addEventListener("click", function(){ setDemo(!state.demo); });
+    $("#demoChip").addEventListener("click", function(){ setDemo(false); });
+
+    $("#q-opts").addEventListener("click", function(e){
+      var btn = e.target.closest(".opt");
+      if (!btn) return;
+      answer(+btn.dataset.oi);
+    });
+
+    $("#q-dots").addEventListener("click", function(e){
+      var btn = e.target.closest(".pdot");
+      if (!btn || btn.disabled) return;
+      goTo(+btn.dataset.i);
+    });
+
+    $("#q-back").addEventListener("click", function(){
+      if (state.qi > 0) goTo(state.qi - 1);
+    });
+    $("#q-reset").addEventListener("click", toggleReset);
+
+    $("#r-primary").addEventListener("click", function(){
+      if (state.mode === "submitted" && (state.demo || windowState().isOpen)){
+        clearAll();
+        goTo(0);
+      } else {
+        enterWaiting();
+      }
+    });
+    $("#r-secondary").addEventListener("click", function(){
+      if (state.mode === "submitted"){
+        if (state.demo) setDemo(false);
+        else enterWaiting();
+      } else {
+        clearAll();
+        goTo(0);
+      }
+    });
+
+    document.addEventListener("visibilitychange", function(){
+      if (!document.hidden) tick();
+    });
+  }
+
+  /* ================= boot ================= */
+  function boot(){
+    loadState();
+    buildRing();
+    buildProgress();
+    wire();
+    chooseStart();
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  if (document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
