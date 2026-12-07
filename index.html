@@ -4,10 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F8F2E6">
-<meta name="description" content="tenq. — ten questions, one world. A prototype of the daily global question platform.">
+<meta name="description" content="tenq. asks ten questions a day, in five languages, with no login. Read how people answered, then leave your own.">
 <meta property="og:title" content="tenq. · Ten Questions. One World.">
-<meta property="og:description" content="A prototype of the daily global question platform. Ten questions, one world.">
+<meta property="og:description" content="Ten questions a day, five languages, no login. See how the world answered, then add your own.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://tenq.world/">
+<meta property="og:site_name" content="tenq.">
+<meta property="og:image" content="https://tenq.world/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="tenq. — ten questions, one world.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="th_TH">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="tenq. · Ten Questions. One World.">
+<meta name="twitter:description" content="Ten questions a day, five languages, no login. See how the world answered, then add your own.">
+<meta name="twitter:image" content="https://tenq.world/og-card.png">
 <title>tenq. · Ten Questions. One World.</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -438,6 +453,11 @@ h1.waitHead{
 }
 .resActions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
 .resActions .btn.primary{margin-top:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+  max-width:min(92vw,520px);background:var(--ink);color:var(--ivory);padding:12px 20px;border-radius:999px;
+  font-size:14px;line-height:1.45;text-align:center;box-shadow:0 12px 30px rgba(56,51,44,.24);
+  opacity:0;pointer-events:none;z-index:40;transition:opacity .18s ease,transform .18s ease}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .footNote{
   margin:0;
   padding:26px 26px 0;
@@ -610,12 +630,14 @@ h1.waitHead{
         <ol class="resList" id="r-list"></ol>
         <div class="resActions">
           <button class="btn primary" id="r-primary" type="button">Start over</button>
+          <button class="btn ghost" id="r-share" type="button">Share these results</button>
           <button class="btn ghost" id="r-secondary" type="button">Back to the countdown</button>
         </div>
       </div>
     </section>
   </main>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="footNote" id="f-note">tenq. is a prototype.</p>
   <p class="sr-only" aria-live="polite" id="live"></p>
   <noscript><p class="footNote">This prototype needs JavaScript turned on.</p></noscript>
@@ -901,6 +923,9 @@ h1.waitHead{
       notice:"<strong>This is a prototype.</strong> The numbers below come from 128 made-up sample answers, so you can see how a result will look. In live operation tenq. shows only responses actually submitted — and when a question has none, it says “No responses yet.”",
       about:"Demo questions follow what people were discussing on X, 6–7 December 2026. The answers counted here are invented.",
       yourAnswer:"Your answer", startOver:"Start over", backWait:"Back to the countdown",
+      share:"Share these results", shareCopied:"Link copied — paste it anywhere.",
+      shareFailed:"Copying is blocked in this browser. Here is the link:",
+      shareText:"Ten questions, one world. Here is today's tenq. edition.",
       submittedNote:"Your ten answers are in.", browseNote:"The last edition is closed. New questions open again at 22:00 ET.",
       footer:"tenq. is a prototype · no accounts, no tracking, no scores",
       slogan:"Ten Questions. One World.",
@@ -945,6 +970,9 @@ h1.waitHead{
       notice:"<strong>이 화면은 프로토타입입니다.</strong> 아래 숫자는 결과가 어떻게 보이는지 보여 드리기 위한 128개의 가상 응답입니다. 실제 운영에서는 정말로 제출된 응답만 집계하며, 응답이 없는 질문은 “아직 응답이 없습니다”라고 표시합니다.",
       about:"시연 문항은 2026년 12월 6–7일 X에서 오가던 이야기를 바탕으로 골랐습니다. 응답 수치는 지어낸 것입니다.",
       yourAnswer:"내 답", startOver:"처음부터", backWait:"카운트다운으로",
+      share:"이 결과 공유하기", shareCopied:"링크를 복사했습니다. 원하는 곳에 붙여 넣으세요.",
+      shareFailed:"이 브라우저에서는 복사가 막혀 있습니다. 주소를 직접 복사해 주세요:",
+      shareText:"열 개의 질문, 하나의 세계. 오늘의 tenq.입니다.",
       submittedNote:"열 개의 답이 모두 들어갔습니다.", browseNote:"지난 호는 닫혔습니다. 새 질문은 22:00 ET에 다시 열립니다.",
       footer:"tenq.는 프로토타입입니다 · 계정도, 추적도, 점수도 없습니다",
       slogan:"Ten Questions. One World.",
@@ -989,6 +1017,9 @@ h1.waitHead{
       notice:"<strong>この画面はプロトタイプです。</strong>下の数字は、結果がどう見えるかを示すための128件の架空の回答です。実際の運用では、本当に提出された回答だけを集計し、回答がない質問には「まだ回答はありません」と表示します。",
       about:"デモの質問は、2026年12月6〜7日にXで交わされていた話題をもとにしています。回答数は架空です。",
       yourAnswer:"あなたの答え", startOver:"最初から", backWait:"カウントダウンへ",
+      share:"この結果を共有する", shareCopied:"リンクをコピーしました。好きな場所に貼り付けてください。",
+      shareFailed:"このブラウザではコピーがブロックされています。このリンクをご利用ください:",
+      shareText:"10の質問、ひとつの世界。今日のtenq.です。",
       submittedNote:"10の答えがそろいました。", browseNote:"前回の回は終了しました。新しい質問は22:00 ETに開きます。",
       footer:"tenq.はプロトタイプです · アカウントも追跡も点数もありません",
       slogan:"Ten Questions. One World.",
@@ -1033,6 +1064,9 @@ h1.waitHead{
       notice:"<strong>หน้านี้เป็นต้นแบบ</strong> ตัวเลขด้านล่างมาจากคำตอบตัวอย่างสมมติ 128 ชุด เพื่อให้เห็นว่าผลลัพธ์จะมีหน้าตาอย่างไร ในการใช้งานจริง tenq. จะแสดงเฉพาะคำตอบที่ส่งมาจริงเท่านั้น และถ้ายังไม่มีคำตอบจะแสดงว่า “ยังไม่มีคำตอบ”",
       about:"คำถามตัวอย่างอิงจากสิ่งที่ผู้คนพูดถึงบน X ระหว่าง 6–7 ธันวาคม 2026 ตัวเลขคำตอบเป็นเรื่องสมมติ",
       yourAnswer:"คำตอบของคุณ", startOver:"เริ่มใหม่", backWait:"กลับไปนับถอยหลัง",
+      share:"แชร์ผลลัพธ์นี้", shareCopied:"คัดลอกลิงก์แล้ว นำไปวางที่ไหนก็ได้",
+      shareFailed:"เบราว์เซอร์นี้บล็อกการคัดลอก นี่คือลิงก์:",
+      shareText:"สิบคำถาม หนึ่งโลก นี่คือ tenq. ของวันนี้",
       submittedNote:"คำตอบสิบข้อของคุณส่งแล้ว", browseNote:"ฉบับล่าสุดปิดแล้ว คำถามชุดใหม่จะเปิดอีกครั้งเวลา 22:00 ET",
       footer:"tenq. เป็นต้นแบบ · ไม่มีบัญชี ไม่มีการติดตาม ไม่มีคะแนน",
       slogan:"Ten Questions. One World.",
@@ -1077,6 +1111,9 @@ h1.waitHead{
       notice:"<strong>Cette page est un prototype.</strong> Les chiffres ci-dessous viennent de 128 réponses fictives, pour montrer à quoi ressemblera un résultat. En production, tenq. n'affiche que les réponses réellement envoyées — et « Pas encore de réponses » lorsqu'il n'y en a aucune.",
       about:"Les questions de démo suivent les sujets discutés sur X les 6 et 7 décembre 2026. Les réponses comptées ici sont fictives.",
       yourAnswer:"Votre réponse", startOver:"Recommencer", backWait:"Retour au compte à rebours",
+      share:"Partager ces résultats", shareCopied:"Lien copié — collez-le où vous voulez.",
+      shareFailed:"La copie est bloquée dans ce navigateur. Voici le lien :",
+      shareText:"Dix questions, un seul monde. Voici l'édition du jour de tenq.",
       submittedNote:"Vos dix réponses sont enregistrées.", browseNote:"La dernière édition est fermée. Les nouvelles questions reviennent à 22:00 ET.",
       footer:"tenq. est un prototype · sans compte, sans suivi, sans score",
       slogan:"Ten Questions. One World.",
@@ -1715,6 +1752,66 @@ h1.waitHead{
     resultButtons(canAnswer);
   }
 
+  /* ================= share ================= */
+  /* One button on the results screen. The phone's own share sheet when the
+     browser has one, and the link copied to the clipboard otherwise, with a
+     toast either way. Nothing here identifies the person who shares. */
+  var SHARE_URL = "https://tenq.world/";
+  var toastTimer = null;
+
+  function showToast(msg){
+    var el = $("#toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("on");
+    announce(msg);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 4200);
+  }
+
+  function legacyCopy(text, done, failed){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) done(); else failed();
+    } catch(e){ failed(); }
+  }
+
+  function copyText(text, done, failed){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ legacyCopy(text, done, failed); });
+      return;
+    }
+    legacyCopy(text, done, failed);
+  }
+
+  function offerShare(){
+    var s = t();
+    function copied(){ showToast(s.shareCopied); }
+    function blocked(){ showToast(s.shareFailed + " " + SHARE_URL); }
+    var payload = { title: "tenq. · Ten Questions. One World.", text: s.shareText, url: SHARE_URL };
+    if (navigator.share){
+      try {
+        navigator.share(payload).then(function(){}, function(err){
+          // A cancelled sheet is a choice, not a failure; anything else falls back.
+          if (err && err.name === "AbortError") return;
+          copyText(SHARE_URL, copied, blocked);
+        });
+        return;
+      } catch(e){ /* fall through to copy */ }
+    }
+    copyText(SHARE_URL, copied, blocked);
+  }
+
   /* ================= screens ================= */
   function show(name){
     state.screen = name;
@@ -1730,6 +1827,7 @@ h1.waitHead{
     $("#lang").value = state.lang;
     $("#langLabel").textContent = t().langLabel;
     $("#lang").setAttribute("aria-label", t().langLabel);
+    $("#r-share").textContent = t().share;
     $("#f-note").textContent = (LIVE.status === "live" && !state.demo) ? t().footerLive : t().footer;
     paintStatus();
     paintWaitActions(windowState());
@@ -1973,6 +2071,7 @@ h1.waitHead{
         enterWaiting();
       }
     });
+    $("#r-share").addEventListener("click", offerShare);
     $("#r-secondary").addEventListener("click", function(){
       if (state.mode === "submitted"){
         if (state.demo) setDemo(false);
