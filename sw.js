@@ -10,7 +10,7 @@
  */
 "use strict";
 
-var VERSION = "v2";
+var VERSION = "v3";
 var CACHE = "tenq-shell-" + VERSION;
 var SHELL = [
   "./",

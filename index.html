@@ -144,6 +144,15 @@ select{
   font-weight:500;
   color:var(--sec);
 }
+/* the landing date line — the first thing read on the opening screen */
+.eyebrow.dateline{
+  text-transform:none;
+  letter-spacing:.085em;
+  font-size:15px;
+  font-weight:600;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
 .dial{
   position:relative;
   width:min(66vw,252px);
@@ -244,6 +253,7 @@ h1.waitHead{
 .btn.ghost:hover{border-color:rgba(56,51,44,.3);color:var(--ink)}
 .btn.ghost[disabled]{opacity:.38;cursor:default}
 .btn.ghost.armed{border-color:var(--ink);color:var(--ink);background:rgba(242,193,78,.22)}
+.waitLink{display:block;margin:10px auto 0;max-width:320px}
 
 .demoRow{
   display:flex;
@@ -456,6 +466,7 @@ h1.waitHead{
   .clock{grid-column:2;grid-row:3;margin:22px 0 0}
   .btn.primary{margin:22px 0 0;width:100%;max-width:340px}
   .waitActions{grid-column:2;grid-row:4;width:100%}
+  .waitLink{margin:10px 0 0}
   .demoRow{margin:18px 0 0;justify-content:flex-start;border-top:0;padding-top:0;max-width:none}
   .rule{margin:16px 0 14px}
   .quiz{max-width:640px;margin:0 auto;padding:26px 34px 10px}
@@ -509,7 +520,7 @@ h1.waitHead{
     <section class="screen" id="scr-wait" aria-labelledby="w-head">
       <div class="wait">
         <div class="waitGrid">
-          <p class="eyebrow" id="w-eyebrow">Global edition</p>
+          <p class="eyebrow dateline" id="w-eyebrow">&nbsp;</p>
 
           <div class="waitArt">
             <div class="dial">
@@ -547,6 +558,7 @@ h1.waitHead{
 
           <div class="waitActions">
             <button class="btn primary" id="w-explore" type="button">Explore today's results</button>
+            <button class="btn ghost waitLink" id="w-results" type="button" hidden>Explore today's results</button>
             <div class="demoRow">
               <span id="w-demolabel">Demo mode</span>
               <button class="toggle" id="w-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="w-demolabel"></button>
@@ -741,7 +753,6 @@ h1.waitHead{
       paintStatus();
       if (state.screen === "results"){ loadResults(); }
       else { render(); }
-      if (!state.demo && windowState().isOpen && state.screen === "waiting") enterQuiz();
       if (done) done();
     }).catch(function(err){
       LIVE.status = "error";
@@ -867,6 +878,9 @@ h1.waitHead{
       head:"What's on the world's mind today?",
       sub:"Stay curious.\nShare your thoughts with the world.",
       explore:"Explore today's results",
+      openLabel:"Closes today in",
+      start:"Start today's 10 questions",
+      resume:"Continue today's 10 questions",
       demo:"Demo mode — preview the ten questions",
       demoChip:"DEMO",
       questionWord:"Question", answered:"answered",
@@ -905,6 +919,9 @@ h1.waitHead{
       head:"오늘, 세계는 무엇을 생각하고 있을까요?",
       sub:"호기심을 잃지 마세요.\n당신의 생각을 세계와 나누세요.",
       explore:"오늘의 결과 보기",
+      openLabel:"오늘 마감까지",
+      start:"오늘의 10문항 시작하기",
+      resume:"오늘의 10문항 이어서 하기",
       demo:"체험 모드 · 열 개의 질문을 미리 해 보기",
       demoChip:"DEMO",
       questionWord:"질문", answered:"답함",
@@ -943,6 +960,9 @@ h1.waitHead{
       head:"今日、世界は何を考えているのでしょう？",
       sub:"好奇心を忘れずに。\nあなたの考えを世界と分かち合いましょう。",
       explore:"今日の結果を見る",
+      openLabel:"本日の締切まで",
+      start:"今日の10の質問を始める",
+      resume:"今日の10の質問を続ける",
       demo:"体験モード · 10の質問を先に試す",
       demoChip:"DEMO",
       questionWord:"質問", answered:"回答済み",
@@ -981,6 +1001,9 @@ h1.waitHead{
       head:"วันนี้โลกกำลังคิดถึงอะไรอยู่?",
       sub:"ช่างสงสัยไว้\nแบ่งปันความคิดของคุณกับโลก",
       explore:"ดูผลของวันนี้",
+      openLabel:"ปิดวันนี้ในอีก",
+      start:"เริ่ม 10 คำถามของวันนี้",
+      resume:"ทำ 10 คำถามของวันนี้ต่อ",
       demo:"โหมดทดลอง · ลองทำสิบคำถามก่อน",
       demoChip:"DEMO",
       questionWord:"คำถาม", answered:"ตอบแล้ว",
@@ -1019,6 +1042,9 @@ h1.waitHead{
       head:"À quoi le monde pense-t-il aujourd'hui ?",
       sub:"Restez curieux.\nPartagez vos idées avec le monde.",
       explore:"Voir les résultats du jour",
+      openLabel:"Fermeture aujourd'hui dans",
+      start:"Commencer les 10 questions du jour",
+      resume:"Reprendre les 10 questions du jour",
       demo:"Mode démo — essayer les dix questions",
       demoChip:"DEMO",
       questionWord:"Question", answered:"répondue",
@@ -1184,9 +1210,10 @@ h1.waitHead{
     if (LIVE.status === "live" && LIVE.win && LIVE.win.state){
       var at = now || (Date.now() + LIVE.offset);
       return {
-        isOpen: LIVE.win.state === "open",
+        isOpen: LIVE.win.state === "open" && at < LIVE.win.closes_at,
         nextOpen: LIVE.win.next_opens_at,
         closeAt: LIVE.win.closes_at,
+        openAt: LIVE.win.opens_at,
         lastClose: LIVE.win.next_opens_at - 13 * 3600 * 1000,
         now: at,
         live: true
@@ -1211,7 +1238,7 @@ h1.waitHead{
       lastClose = zonedWallToUtc(p.y, p.m, p.d, 9, 0, 0);
       closeAt = zonedWallToUtc(p.y, p.m, p.d + 1, 9, 0, 0);
     }
-    return { isOpen:isOpen, nextOpen:nextOpen, closeAt:closeAt, lastClose:lastClose, now:now };
+    return { isOpen:isOpen, nextOpen:nextOpen, closeAt:closeAt, openAt:closeAt - 11 * 3600 * 1000, lastClose:lastClose, now:now };
   }
 
   function fmtDur(ms){
@@ -1232,6 +1259,13 @@ h1.waitHead{
   function fmtLocal(date){
     return new Intl.DateTimeFormat(LOCALE[state.lang], {
       hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(date);
+  }
+  /* The landing screen leads with the date. Each language uses its own order and
+     script: "Mon, Dec 7, 2026", "2026년 12월 7일 (월)", "2026年12月7日(月)" … */
+  function fmtDate(date){
+    return new Intl.DateTimeFormat(LOCALE[state.lang], {
+      weekday: "short", year: "numeric", month: "short", day: "numeric"
     }).format(date);
   }
   function fmtStamp(date){
@@ -1334,9 +1368,14 @@ h1.waitHead{
   }
 
   /* ================= render: waiting ================= */
+  /* While the questions are open the ring shows how much of the eleven-hour
+     answer window (22:00–09:00 ET) is used up; while closed it shows how far the
+     wait for the next edition has gone. */
   function paintRing(win){
-    var span = win.nextOpen - win.lastClose;
-    var frac = span > 0 ? Math.min(1, Math.max(0, (win.now - win.lastClose) / span)) : 0;
+    var from = win.isOpen ? win.openAt : win.lastClose;
+    var to = win.isOpen ? win.closeAt : win.nextOpen;
+    var span = to - from;
+    var frac = span > 0 ? Math.min(1, Math.max(0, (win.now - from) / span)) : 0;
     var cur = Math.floor(frac * 12);
     if (cur > 11) cur = 11;
     for (var i = 0; i < ringDots.length; i++){
@@ -1348,29 +1387,59 @@ h1.waitHead{
 
   function clockLine(win){
     var s = t();
+    if (win.isOpen){
+      return s.edition + " · " + s.ny + " " + fmtNY(new Date(win.now)) + " · " + s.yourTime + " " + fmtLocal(new Date(win.now));
+    }
     return s.opensLine + " · " + s.yourTime + " " + fmtLocal(new Date(win.now));
   }
 
-  function kicker(win){
+  /* One timer for both phases: while open it counts down to the close, while
+     closed to the next opening. */
+  function paintClock(win){
     var s = t();
-    return s.edition + " · " + s.ny + " " + fmtNY(new Date(win.now));
+    var left = win.isOpen ? win.closeAt - win.now : win.nextOpen - win.now;
+    $("#w-openlabel").textContent = win.isOpen ? s.openLabel : s.nextOpen;
+    $("#w-count").textContent = fmtDur(left);
+    $("#w-clockline").textContent = clockLine(win);
+    paintRing(win);
+    var svg = $("#ringSvg");
+    if (svg) svg.setAttribute("aria-label", (win.isOpen ? s.openLabel : s.nextOpen) + " " + fmtDur(left));
+  }
+
+  /* The landing offers what the phase allows: answering while the questions are
+     open, the results when they are closed or already answered. */
+  function isDone(){
+    return state.submitted && state.answers.every(function(a){ return !!a; });
+  }
+
+  function paintWaitActions(win){
+    var s = t();
+    var primary = $("#w-explore");
+    var link = $("#w-results");
+    if (!primary || !link) return;
+    var canAnswer = state.demo || win.isOpen;
+    var partial = !isDone() && state.answers.some(function(a){ return !!a; });
+    if (canAnswer && !isDone()){
+      primary.textContent = partial ? s.resume : s.start;
+      link.textContent = s.explore;
+      link.hidden = false;
+    } else {
+      primary.textContent = s.explore;
+      link.hidden = true;
+    }
   }
 
   function renderWaiting(){
     var s = t();
     var win = windowState();
-    $("#w-eyebrow").textContent = kicker(win);
+    $("#w-eyebrow").textContent = fmtDate(new Date(win.now));
     $("#w-head").textContent = s.head;
     $("#w-sub").textContent = s.sub;
-    $("#w-openlabel").textContent = s.nextOpen;
-    $("#w-clockline").textContent = clockLine(win);
-    $("#w-explore").textContent = s.explore;
     $("#w-demolabel").textContent = s.demo;
     $("#w-slogan").textContent = s.slogan;
     $("#w-toggle").setAttribute("aria-checked", state.demo ? "true" : "false");
-    $("#w-count").textContent = fmtDur(win.nextOpen - win.now);
-    paintRing(win);
-    $("#ringSvg").setAttribute("aria-label", s.nextOpen + " " + fmtDur(win.nextOpen - win.now));
+    paintClock(win);
+    paintWaitActions(win);
   }
 
   /* ================= render: quiz ================= */
@@ -1625,6 +1694,7 @@ h1.waitHead{
     $("#lang").setAttribute("aria-label", t().langLabel);
     $("#f-note").textContent = (LIVE.status === "live" && !state.demo) ? t().footerLive : t().footer;
     paintStatus();
+    paintWaitActions(windowState());
 
     if (state.screen === "waiting") renderWaiting();
     else if (state.screen === "quiz") renderQuiz();
@@ -1656,16 +1726,13 @@ h1.waitHead{
   }
 
   function chooseStart(){
-    var win = windowState();
-    if (state.submitted && state.answers.every(function(a){ return !!a; })){
-      enterResults("submitted");
+    if (state.demo){
+      enterQuiz();
       return;
     }
-    if (state.demo || win.isOpen){
-      enterQuiz();
-    } else {
-      enterWaiting();
-    }
+    // The first screen is always the landing: the date, the lamp ring and the
+    // choice to answer. The questions only appear once the reader taps start.
+    enterWaiting();
   }
 
   /* ================= actions ================= */
@@ -1782,23 +1849,26 @@ h1.waitHead{
   }
 
   /* ================= tick ================= */
-  var lastOpen = null;
+  var lastRefreshAt = 0;
   var lastResultsAt = 0;
   function tick(){
     var win = windowState();
     if (state.screen === "waiting"){
-      $("#w-eyebrow").textContent = kicker(win);
-      $("#w-count").textContent = fmtDur(win.nextOpen - win.now);
-      $("#w-clockline").textContent = clockLine(win);
-      paintRing(win);
+      $("#w-eyebrow").textContent = fmtDate(new Date(win.now));
+      paintClock(win);
+      paintWaitActions(win);
     } else if (state.screen === "quiz"){
       if (!state.demo) $("#q-status").textContent = t().openLine(fmtDur(win.closeAt - win.now));
     }
 
     if (!state.demo){
-      if (win.isOpen && state.screen === "waiting"){
-        enterQuiz();
-      } else if (!win.isOpen && state.screen === "quiz"){
+      // Sitting on a phase boundary with a stale window: ask the API again.
+      var overdue = win.isOpen ? win.closeAt - win.now <= 0 : win.nextOpen - win.now <= 0;
+      if (LIVE.status === "live" && overdue && Date.now() - lastRefreshAt > 60000){
+        lastRefreshAt = Date.now();
+        refreshEdition();
+      }
+      if (!win.isOpen && state.screen === "quiz"){
         enterWaiting();
       } else if (LIVE.status === "live" && state.screen === "results" && Date.now() - lastResultsAt > 60000){
         lastResultsAt = Date.now();
@@ -1818,7 +1888,23 @@ h1.waitHead{
       render();
     });
 
-    $("#w-explore").addEventListener("click", function(){ enterResults("browse"); if (!state.demo) loadResults(); });
+    $("#w-explore").addEventListener("click", function(){
+      // Answering while the questions are open; the results once submitted,
+      // once the edition is closed, or when previewing in demo mode.
+      var win = windowState();
+      if (isDone()){
+        enterResults("submitted");
+        if (!state.demo) loadResults();
+        return;
+      }
+      if (state.demo || win.isOpen){ enterQuiz(); return; }
+      enterResults("browse");
+      if (!state.demo) loadResults();
+    });
+    $("#w-results").addEventListener("click", function(){
+      enterResults("browse");
+      if (!state.demo) loadResults();
+    });
     $("#w-toggle").addEventListener("click", function(){ setDemo(!state.demo); });
     $("#demoChip").addEventListener("click", function(){ setDemo(false); });
     $("#apiChip").addEventListener("click", function(){ if (!state.demo) refreshEdition(); });
