@@ -881,6 +881,7 @@ h1.waitHead{
       openLabel:"Closes today in",
       start:"Start today's 10 questions",
       resume:"Continue today's 10 questions",
+      browseOpen:"This edition is open. Answer the ten questions to join today's count.",
       demo:"Demo mode — preview the ten questions",
       demoChip:"DEMO",
       questionWord:"Question", answered:"answered",
@@ -922,6 +923,7 @@ h1.waitHead{
       openLabel:"오늘 마감까지",
       start:"오늘의 10문항 시작하기",
       resume:"오늘의 10문항 이어서 하기",
+      browseOpen:"이번 호는 아직 열려 있습니다. 열 개 질문에 답하면 오늘의 집계에 함께 들어갑니다.",
       demo:"체험 모드 · 열 개의 질문을 미리 해 보기",
       demoChip:"DEMO",
       questionWord:"질문", answered:"답함",
@@ -963,6 +965,7 @@ h1.waitHead{
       openLabel:"本日の締切まで",
       start:"今日の10の質問を始める",
       resume:"今日の10の質問を続ける",
+      browseOpen:"この回はまだ受付中です。10の質問に答えると今日の集計に入ります。",
       demo:"体験モード · 10の質問を先に試す",
       demoChip:"DEMO",
       questionWord:"質問", answered:"回答済み",
@@ -1004,6 +1007,7 @@ h1.waitHead{
       openLabel:"ปิดวันนี้ในอีก",
       start:"เริ่ม 10 คำถามของวันนี้",
       resume:"ทำ 10 คำถามของวันนี้ต่อ",
+      browseOpen:"ฉบับนี้ยังเปิดอยู่ ตอบสิบคำถามเพื่อร่วมอยู่ในผลของวันนี้",
       demo:"โหมดทดลอง · ลองทำสิบคำถามก่อน",
       demoChip:"DEMO",
       questionWord:"คำถาม", answered:"ตอบแล้ว",
@@ -1045,6 +1049,7 @@ h1.waitHead{
       openLabel:"Fermeture aujourd'hui dans",
       start:"Commencer les 10 questions du jour",
       resume:"Reprendre les 10 questions du jour",
+      browseOpen:"Cette édition est encore ouverte. Répondez aux dix questions pour figurer dans le décompte du jour.",
       demo:"Mode démo — essayer les dix questions",
       demoChip:"DEMO",
       questionWord:"Question", answered:"répondue",
@@ -1568,17 +1573,23 @@ h1.waitHead{
     $("#r-about").textContent = s.aboutLive;
     var demoChip = $("#demoChip");
     if (demoChip) demoChip.hidden = true;
-    ensureLead().textContent = state.mode === "submitted" ? s.submittedNote : s.browseNote;
+    ensureLead().textContent = state.mode === "submitted"
+      ? s.submittedNote
+      : (windowState().isOpen ? s.browseOpen : s.browseNote);
 
     if (LIVE.status !== "live" || !res){
       $("#r-meta").textContent = "";
-      $("#r-notice").innerHTML = s.offlineNotice;
+      // While the live results are still on their way, say nothing rather than
+      // claim the API is unreachable.
+      $("#r-notice").hidden = LIVE.status === "live";
+      $("#r-notice").innerHTML = LIVE.status === "live" ? "" : s.offlineNotice;
       list.innerHTML = "";
       resultButtons(false);
       return;
     }
 
     var respondents = res.respondents || 0;
+    $("#r-notice").hidden = false;
     $("#r-meta").textContent = s.liveMeta(respondents, fmtStamp(new Date()));
     $("#r-notice").innerHTML = respondents === 0 ? s.noResponses : s.liveNotice;
 
@@ -1628,6 +1639,7 @@ h1.waitHead{
     $("#r-eyebrow").textContent = s.rEyebrow;
     $("#r-title").textContent = s.rTitle;
     $("#r-meta").textContent = s.rMeta(total, fmtStamp(new Date()));
+    $("#r-notice").hidden = false;
     $("#r-notice").innerHTML = s.notice;
     $("#demoChip").hidden = !state.demo;
     $("#demoChip").textContent = s.demoChip;
