@@ -454,10 +454,12 @@ h1.waitHead{
 .resActions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
 .resActions .btn.primary{margin-top:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
-  max-width:min(92vw,520px);background:var(--ink);color:var(--ivory);padding:12px 20px;border-radius:999px;
+  max-width:min(92vw,520px);background:var(--ink);color:var(--ivory);padding:12px 20px;border-radius:18px;
   font-size:14px;line-height:1.45;text-align:center;box-shadow:0 12px 30px rgba(56,51,44,.24);
-  opacity:0;pointer-events:none;z-index:40;transition:opacity .18s ease,transform .18s ease}
-.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  opacity:0;pointer-events:none;z-index:40;transition:opacity .18s ease,transform .18s ease;
+  -webkit-user-select:text;user-select:text}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast .toastLink{display:block;margin-top:6px;font-family:var(--mono);font-size:13px;word-break:break-all}
 .footNote{
   margin:0;
   padding:26px 26px 0;
@@ -1759,14 +1761,15 @@ h1.waitHead{
   var SHARE_URL = "https://tenq.world/";
   var toastTimer = null;
 
-  function showToast(msg){
+  function showToast(msg, sticky, append){
     var el = $("#toast");
     if (!el) return;
-    el.textContent = msg;
+    el.innerHTML = esc(msg) + (append ? '<span class="toastLink">' + esc(append) + '</span>' : "");
     el.classList.add("on");
     announce(msg);
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 4200);
+    // A link the person has to copy by hand stays until they tap it away.
+    if (!sticky) toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 4200);
   }
 
   function legacyCopy(text, done, failed){
@@ -1797,7 +1800,9 @@ h1.waitHead{
   function offerShare(){
     var s = t();
     function copied(){ showToast(s.shareCopied); }
-    function blocked(){ showToast(s.shareFailed + " " + SHARE_URL); }
+    // Some screens (a webview with no clipboard) cannot copy at all, so the
+    // link is shown as selectable text instead of pretending it was copied.
+    function blocked(){ showToast(s.shareFailed, true, SHARE_URL); }
     var payload = { title: "tenq. · Ten Questions. One World.", text: s.shareText, url: SHARE_URL };
     if (navigator.share){
       try {
@@ -2072,6 +2077,7 @@ h1.waitHead{
       }
     });
     $("#r-share").addEventListener("click", offerShare);
+    $("#toast").addEventListener("click", function(){ $("#toast").classList.remove("on"); });
     $("#r-secondary").addEventListener("click", function(){
       if (state.mode === "submitted"){
         if (state.demo) setDemo(false);
