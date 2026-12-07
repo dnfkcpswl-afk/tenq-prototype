@@ -739,9 +739,8 @@ h1.waitHead{
       }
       rebuildView();
       paintStatus();
-      if (state.screen === "results") loadResults();
-      else if (state.screen === "quiz") renderQuiz();
-      else { renderWaiting(); }
+      if (state.screen === "results"){ loadResults(); }
+      else { render(); }
       if (!state.demo && windowState().isOpen && state.screen === "waiting") enterQuiz();
       if (done) done();
     }).catch(function(err){
@@ -750,8 +749,7 @@ h1.waitHead{
       rebuildView();
       paintStatus();
       if (state.screen === "results") renderResults();
-      else if (state.screen === "waiting") renderWaiting();
-      else if (state.screen === "quiz") paintQuizStatus();
+      else render();
       if (done) done();
     });
   }
