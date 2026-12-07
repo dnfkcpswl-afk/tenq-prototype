@@ -70,7 +70,9 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
 }
 
 /* ---------- header ---------- */
-.bar{
+/* Named .topbar, not .bar: the result rows below use .bar too, and a flex
+   header rule on that class squeezed every .track to width 0. */
+.topbar{
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -398,6 +400,8 @@ h1.waitHead{
   color:var(--sec);
 }
 .notice strong{color:var(--ink);font-weight:600}
+/* small-sample caveat under the results notice */
+.notice .smallNote{display:block;margin-top:8px;color:var(--ink)}
 .resList{list-style:none;margin:8px 0 0;padding:0}
 .res{padding:18px 2px 16px;border-bottom:1px solid var(--hair-soft)}
 .res:last-child{border-bottom:0}
@@ -409,7 +413,9 @@ h1.waitHead{
   margin:7px 0 12px;
   letter-spacing:-.012em;
 }
-.bar{margin:9px 0}
+/* One answer option: the label/value row above, the bar track below it.
+   Block layout, so .track takes the full width of the row. */
+.bar{display:block;margin:9px 0}
 .brow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .blab{font-size:12.5px;line-height:1.4}
 .bval{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--sec);flex:none}
@@ -445,7 +451,7 @@ h1.waitHead{
 /* ---------- wide ---------- */
 @media (min-width:760px){
   .wrap{max-width:900px;padding-bottom:36px}
-  .bar{padding:22px 34px 4px}
+  .topbar{padding:22px 34px 4px}
   .wait{padding:22px 34px 10px}
   .waitGrid{
     display:grid;
@@ -490,7 +496,7 @@ h1.waitHead{
 <body>
 <div class="wrap">
 
-  <header class="bar">
+  <header class="topbar">
     <div class="brandline">
       <span class="mark">
         <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
@@ -901,7 +907,9 @@ h1.waitHead{
       liveQ:function(n){ return "Question " + n + " of 10"; },
       apiLive:"Live API", apiOff:"Offline", apiConnecting:"Connecting…",
       liveEyebrow:"Live · real responses", liveTitle:"Live results",
-      liveMeta:function(n, t){ return n + (n === 1 ? " response so far" : " responses so far") + " · updated " + t; },
+      liveTitleOf:function(ed){ return ed + " edition results"; },
+      liveMeta:function(n, t, small){ return "n=" + n + (small ? " · early sample" : "") + " · updated " + t; },
+      smallNote:function(n){ return "Small sample: only " + n + (n === 1 ? " answer" : " answers") + " so far, so these percentages are an early signal rather than a settled result."; },
       liveNotice:"<strong>Live.</strong> Every number below counts answers really submitted to the tenq. API. Nothing here is simulated.",
       noResponses:"<strong>No responses yet.</strong> Nobody has submitted an answer for this edition so far. Until a real answer arrives, every number stays at zero and no sample data is shown.",
       offlineNotice:"<strong>Offline.</strong> The live API could not be reached, so there are no real numbers to show. Sample numbers appear only in demo mode, from the switch on the opening screen.",
@@ -943,7 +951,9 @@ h1.waitHead{
       liveQ:function(n){ return "질문 " + n + " / 10"; },
       apiLive:"라이브 API", apiOff:"오프라인", apiConnecting:"연결 중…",
       liveEyebrow:"라이브 · 실제 응답", liveTitle:"실시간 결과",
-      liveMeta:function(n, t){ return "지금까지 실제 응답 " + n + "개 · " + t + " 기준"; },
+      liveTitleOf:function(ed){ return ed + " 에디션 결과"; },
+      liveMeta:function(n, t, small){ return "n=" + n + (small ? " · 초기 응답" : "") + " · " + t + " 기준"; },
+      smallNote:function(n){ return "응답이 " + n + "개뿐인 초기 집계라 비율은 경향을 보는 참고값입니다. 응답이 늘면 수치가 달라집니다."; },
       liveNotice:"<strong>라이브입니다.</strong> 아래 숫자는 tenq. API로 실제 제출된 답만 집계한 것입니다. 지어낸 값은 하나도 없습니다.",
       noResponses:"<strong>아직 응답이 없습니다.</strong> 이번 호에는 아직 아무도 답을 보내지 않았습니다. 실제 응답이 오기 전까지 모든 수치는 0으로 남고, 샘플 숫자는 섞지 않습니다.",
       offlineNotice:"<strong>오프라인입니다.</strong> 라이브 API에 연결하지 못해 실제 수치를 보여 드릴 수 없습니다. 샘플 숫자는 시작 화면의 체험 모드에서만 나옵니다.",
@@ -985,7 +995,9 @@ h1.waitHead{
       liveQ:function(n){ return "質問 " + n + " / 10"; },
       apiLive:"ライブAPI", apiOff:"オフライン", apiConnecting:"接続中…",
       liveEyebrow:"ライブ · 実際の回答", liveTitle:"リアルタイム結果",
-      liveMeta:function(n, t){ return "これまでの実際の回答 " + n + "件 · " + t + " 時点"; },
+      liveTitleOf:function(ed){ return ed + " 版の結果"; },
+      liveMeta:function(n, t, small){ return "n=" + n + (small ? " · 初期回答" : "") + " · " + t + " 時点"; },
+      smallNote:function(n){ return "回答が" + n + "件だけの初期集計のため、割合は傾向を見るための参考値です。回答が増えると数値は変わります。"; },
       liveNotice:"<strong>ライブです。</strong>下の数字は tenq. API に実際に送られた回答だけを集計したものです。架空の値はありません。",
       noResponses:"<strong>まだ回答はありません。</strong>この回にはまだ誰も回答を送っていません。実際の回答が届くまで数字はすべて0で、サンプルは混ぜません。",
       offlineNotice:"<strong>オフラインです。</strong>ライブAPIに接続できず、実際の数字をお見せできません。サンプルの数字は開始画面の体験モードだけに出ます。",
@@ -1027,7 +1039,9 @@ h1.waitHead{
       liveQ:function(n){ return "คำถาม " + n + " จาก 10"; },
       apiLive:"ไลฟ์ API", apiOff:"ออฟไลน์", apiConnecting:"กำลังเชื่อมต่อ…",
       liveEyebrow:"ไลฟ์ · คำตอบจริง", liveTitle:"ผลแบบเรียลไทม์",
-      liveMeta:function(n, t){ return "คำตอบจริง " + n + " รายการ · อัปเดต " + t; },
+      liveTitleOf:function(ed){ return "ผลฉบับ " + ed; },
+      liveMeta:function(n, t, small){ return "n=" + n + (small ? " · คำตอบช่วงต้น" : "") + " · อัปเดต " + t; },
+      smallNote:function(n){ return "เป็นการรวมผลช่วงต้นที่มีเพียง " + n + " คำตอบ เปอร์เซ็นต์จึงเป็นเพียงแนวโน้มเบื้องต้น ตัวเลขจะเปลี่ยนเมื่อมีคำตอบเพิ่ม"; },
       liveNotice:"<strong>ไลฟ์</strong> ตัวเลขด้านล่างนับเฉพาะคำตอบที่ส่งเข้าสู่ tenq. API จริงเท่านั้น ไม่มีข้อมูลจำลอง",
       noResponses:"<strong>ยังไม่มีคำตอบ</strong> ยังไม่มีใครส่งคำตอบในฉบับนี้ จนกว่าจะมีคำตอบจริง ตัวเลขทั้งหมดจะยังเป็นศูนย์ และจะไม่นำข้อมูลตัวอย่างมาเจือปน",
       offlineNotice:"<strong>ออฟไลน์</strong> เชื่อมต่อไลฟ์ API ไม่ได้ จึงไม่มีตัวเลขจริงให้แสดง ตัวเลขตัวอย่างจะแสดงเฉพาะโหมดทดลองในหน้าเริ่มต้นเท่านั้น",
@@ -1069,7 +1083,9 @@ h1.waitHead{
       liveQ:function(n){ return "Question " + n + " sur 10"; },
       apiLive:"API en direct", apiOff:"Hors ligne", apiConnecting:"Connexion…",
       liveEyebrow:"En direct · vraies réponses", liveTitle:"Résultats en direct",
-      liveMeta:function(n, t){ return n + (n === 1 ? " réponse réelle" : " réponses réelles") + " à ce jour · " + t; },
+      liveTitleOf:function(ed){ return "Résultats de l'édition " + ed; },
+      liveMeta:function(n, t, small){ return "n=" + n + (small ? " · début de collecte" : "") + " · mis à jour " + t; },
+      smallNote:function(n){ return "Échantillon réduit : " + n + " réponses seulement, ces pourcentages donnent une tendance et ne sont pas un résultat établi."; },
       liveNotice:"<strong>En direct.</strong> Chaque chiffre ci-dessous compte des réponses réellement envoyées à l'API tenq. Rien n'est simulé.",
       noResponses:"<strong>Pas encore de réponses.</strong> Personne n'a encore répondu pour cette édition. Tant qu'aucune vraie réponse n'arrive, tous les chiffres restent à zéro et aucun exemple n'est affiché.",
       offlineNotice:"<strong>Hors ligne.</strong> L'API en direct est injoignable, il n'y a donc pas de vrais chiffres à montrer. Les chiffres d'exemple n'apparaissent qu'en mode démo, via l'interrupteur de l'écran d'accueil.",
@@ -1561,6 +1577,9 @@ h1.waitHead{
     return "";
   }
 
+  /* Under this many answers a percentage is an early read, so the page says so. */
+  var SMALL_SAMPLE = 30;
+
   /* Live results: only numbers the API actually counted. With no responses the
      page says so instead of showing sample data. */
   function renderLiveResults(){
@@ -1589,9 +1608,16 @@ h1.waitHead{
     }
 
     var respondents = res.respondents || 0;
+    /* Which edition these numbers belong to, and how thin the sample is:
+       0 · no responses · n=6 early sample · n=128 a normal count. */
+    var ed = res.edition_id || LIVE.editionId || "";
+    var small = respondents > 0 && respondents < SMALL_SAMPLE;
+    if (ed && s.liveTitleOf) $("#r-title").textContent = s.liveTitleOf(ed);
     $("#r-notice").hidden = false;
-    $("#r-meta").textContent = s.liveMeta(respondents, fmtStamp(new Date()));
-    $("#r-notice").innerHTML = respondents === 0 ? s.noResponses : s.liveNotice;
+    $("#r-meta").textContent = s.liveMeta(respondents, fmtStamp(new Date()), small);
+    $("#r-notice").innerHTML = respondents === 0
+      ? s.noResponses
+      : s.liveNotice + (small ? '<span class="smallNote">' + esc(s.smallNote(respondents)) + '</span>' : '');
 
     var qs = (res.questions || []).slice()
       .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
