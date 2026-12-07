@@ -1262,7 +1262,16 @@ h1.waitHead{
     var saved = store.get("tenq.lang", null);
     state.lang = saved && LANGS.indexOf(saved) >= 0 ? saved : detectLang();
     state.demo = store.get("tenq.demo") === "1";
-    state.submitted = store.get("tenq.submitted") === "1";
+    // Until this version every completion was a demo completion (there was no API),
+    // so an old flag is moved to the demo key once and never read as a real send.
+    if (store.get("tenq.v") !== "2"){
+      if (store.get("tenq.submitted") === "1" && store.get("tenq.demo.submitted") !== "1"){
+        store.set("tenq.demo.submitted", "1");
+      }
+      store.del("tenq.submitted");
+      store.set("tenq.v", "2");
+    }
+    state.submitted = store.get(state.demo ? "tenq.demo.submitted" : "tenq.submitted") === "1";
     for (var i = 0; i < 10; i++){
       var v = store.get("tenq.a" + (i + 1), null);
       var ok = QUESTIONS[i].opts.filter(function(o){ return o.id === v; }).length > 0;
@@ -1685,7 +1694,7 @@ h1.waitHead{
       if (isLast && complete){
         if (state.demo){
           state.submitted = true;
-          store.set("tenq.submitted", "1");
+          store.set("tenq.demo.submitted", "1");
           announce(STR[state.lang].submittedNote);
           enterResults("submitted");
         } else {
@@ -1745,6 +1754,7 @@ h1.waitHead{
     }
     state.submitted = false;
     store.del("tenq.submitted");
+    store.del("tenq.demo.submitted");
     state.qi = 0;
   }
 
@@ -1753,6 +1763,10 @@ h1.waitHead{
     store.set("tenq.demo", on ? "1" : "0");
     $("#w-toggle").setAttribute("aria-checked", on ? "true" : "false");
     $("#demoChip").hidden = !on;
+    // A demo run and a real submission are different facts; keep them apart so
+    // leaving demo mode never claims the ten answers were sent to the server.
+    state.submitted = store.get(on ? "tenq.demo.submitted" : "tenq.submitted") === "1";
+    if (state.answers.some(function(a){ return !a; })) state.submitted = false;
     paintStatus();
     if (on){
       enterQuiz();
