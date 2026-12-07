@@ -1,6 +1,13 @@
 # tenq. — web prototype (PWA)
 
-`index.html` 하나로 끝나는 정적 체험 페이지입니다. 빌드도, 서버도, 외부 요청도 없습니다. 이제 홈 화면에 앱처럼 설치할 수 있습니다(PWA).
+`index.html` 하나로 끝나는 정적 페이지입니다. 빌드는 없고, 라이브일 때는 tenq. Worker API(`https://tenq-api.tenq-global.workers.dev`)만 직접 호출합니다.
+
+## 라이브 / 체험 구분
+
+- 헤더 칩: `Live API`(실서버 연결) · `Offline`(API 연결 실패) · `DEMO`(체험 모드).
+- 라이브: `/api/edition/current`의 질문·창구를 쓰고, 마지막 질문 뒤 `/api/submit`으로 전송한 뒤 `/api/results`의 실제 집계를 보여 줍니다. 응답이 0명이면 “No responses yet”만 표시하고 샘플 숫자를 섞지 않습니다.
+- 체험(DEMO): 시작 화면의 토글로만 켜지며, 128개의 가상 응답을 사용합니다. 화면에 가상 데이터라고 명시됩니다.
+- 오프라인(미니앱 등 외부 네트워크 차단 환경): API 호출이 실패하면 샘플 숫자 없이 오프라인 안내만 보여 줍니다.
 
 ## 파일
 

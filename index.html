@@ -98,6 +98,9 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
   cursor:pointer;
   line-height:1.1;
 }
+.demoChip.static{cursor:default}
+.demoChip.live{background:rgba(90,138,96,.16);border-color:rgba(90,138,96,.45);color:#33563B}
+.demoChip.off{background:rgba(56,51,44,.07);border-color:rgba(56,51,44,.24);color:var(--sec)}
 .langwrap{position:relative;display:inline-flex;align-items:center;flex:none}
 .langwrap::after{
   content:"";
@@ -487,6 +490,7 @@ h1.waitHead{
         <span class="wordmark">tenq.</span>
       </span>
       <button class="demoChip" id="demoChip" type="button" hidden>DEMO</button>
+      <span class="demoChip static" id="apiChip" hidden>LIVE</span>
     </div>
     <label class="langwrap">
       <span class="sr-only" id="langLabel">Language</span>
@@ -570,6 +574,8 @@ h1.waitHead{
         </div>
         <p class="hint" id="q-hint">You can change earlier answers until you answer the last one.</p>
         <p class="fine" id="q-status"></p>
+        <p class="fine" id="q-error" role="alert" hidden></p>
+        <button class="btn ghost" id="q-retry" type="button" hidden>Try again</button>
       </div>
     </section>
 
@@ -619,6 +625,239 @@ h1.waitHead{
     });
   };
 
+  /* ================= live API ================= */
+  /* The page runs in one of three states:
+       live   — talking to the deployed tenq. Worker API; every number shown is real
+       error  — the API is unreachable; no sample numbers are shown at all
+       demo   — the on-page preview built from invented sample answers
+     Demo mode is the only place sample numbers appear, and it says so on screen. */
+  var API_BASE = "https://tenq-api.tenq-global.workers.dev";
+  var LIVE = {
+    status: "connecting",   // connecting | live | error
+    offset: 0,              // server clock minus this device, in ms
+    editionId: null,
+    token: null,
+    win: null,
+    questions: null,
+    results: null,
+    error: null
+  };
+  var QVIEW = [];           // the ten questions on screen (server-driven while live)
+
+  function apiUrl(path){ return API_BASE + path; }
+
+  function apiGet(path){
+    return fetch(apiUrl(path), { headers:{ Accept:"application/json" }, cache:"no-store" })
+      .then(function(res){
+        return res.text().then(function(text){
+          var body = null;
+          try { body = text ? JSON.parse(text) : null; } catch(e){ body = null; }
+          return { status:res.status, body:body };
+        });
+      });
+  }
+
+  function localQid(i){ return editionId() + "-q" + String(i + 1).padStart(2, "0"); }
+
+  function buildLocalView(){
+    return QUESTIONS.map(function(q, i){
+      return {
+        id: localQid(i), cat: q.cat, text: q.text,
+        opts: q.opts.map(function(o, j){
+          return { id:o.id, sid:o.id, label:o.label, position:j + 1 };
+        })
+      };
+    });
+  }
+
+  function buildServerView(){
+    var list = (LIVE.questions || []).slice()
+      .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
+    if (list.length !== 10) return buildLocalView();
+    return list.map(function(q, i){
+      var localIds = OPT_IDS[i] || [];
+      var opts = (q.options || []).slice()
+        .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
+      return {
+        id: q.id,
+        cat: q.category || {},
+        text: q.prompt || {},
+        opts: opts.map(function(o, j){
+          return {
+            id: localIds[j] || o.id,   // keep the id this device stores
+            sid: o.id,                 // the id the API counts
+            label: o.label || {},
+            position: o.position
+          };
+        })
+      };
+    });
+  }
+
+  function rebuildView(){
+    QVIEW = (LIVE.status === "live" && LIVE.questions) ? buildServerView() : buildLocalView();
+    if (!QVIEW.length) QVIEW = buildLocalView();
+  }
+
+  function paintStatus(){
+    var s = t();
+    var chip = $("#apiChip");
+    var demoChip = $("#demoChip");
+    if (!chip) return;
+    if (state.demo){
+      chip.hidden = true;
+      if (demoChip) demoChip.hidden = false;
+      return;
+    }
+    chip.hidden = false;
+    if (LIVE.status === "live"){ chip.textContent = s.apiLive; chip.className = "demoChip static live"; }
+    else if (LIVE.status === "error"){ chip.textContent = s.apiOff; chip.className = "demoChip static off"; }
+    else { chip.textContent = s.apiConnecting; chip.className = "demoChip static"; }
+  }
+
+  function refreshEdition(done){
+    LIVE.status = "connecting";
+    paintStatus();
+    apiGet("/api/edition/current").then(function(out){
+      var body = out.body;
+      if (out.status !== 200 || !body || body.ok !== true) throw new Error("HTTP " + out.status);
+      LIVE.offset = Date.parse(body.server_time) - Date.now();
+      LIVE.win = {
+        state: String((body.window && body.window.state) || "").toLowerCase(),
+        opens_at: Date.parse(body.window.opens_at),
+        closes_at: Date.parse(body.window.closes_at),
+        next_opens_at: Date.parse(body.window.next_opens_at)
+      };
+      LIVE.editionId = body.edition ? body.edition.id : null;
+      LIVE.token = body.participation ? body.participation.token : null;
+      LIVE.questions = body.questions || null;
+      LIVE.error = null;
+      LIVE.status = "live";
+      if (LIVE.editionId && store.get("tenq.edition") !== LIVE.editionId){
+        store.set("tenq.edition", LIVE.editionId);
+        clearAll();
+      }
+      rebuildView();
+      paintStatus();
+      if (state.screen === "results") loadResults();
+      else if (state.screen === "quiz") renderQuiz();
+      else { renderWaiting(); }
+      if (!state.demo && windowState().isOpen && state.screen === "waiting") enterQuiz();
+      if (done) done();
+    }).catch(function(err){
+      LIVE.status = "error";
+      LIVE.error = String((err && err.message) || err);
+      rebuildView();
+      paintStatus();
+      if (state.screen === "results") renderResults();
+      else if (state.screen === "waiting") renderWaiting();
+      else if (state.screen === "quiz") paintQuizStatus();
+      if (done) done();
+    });
+  }
+
+  function loadResults(done){
+    if (LIVE.status !== "live"){ if (done) done(); return; }
+    var path = "/api/results" + (LIVE.editionId ? "?edition=" + encodeURIComponent(LIVE.editionId) : "");
+    apiGet(path).then(function(out){
+      if (out.status === 200 && out.body && out.body.ok === true) LIVE.results = out.body;
+      if (state.screen === "results") renderResults();
+      if (done) done();
+    }).catch(function(){
+      if (done) done();
+    });
+  }
+
+  function hideSubmitError(){
+    var box = $("#q-error");
+    var retry = $("#q-retry");
+    if (box){ box.hidden = true; box.textContent = ""; }
+    if (retry) retry.hidden = true;
+  }
+
+  function showSubmitError(msg){
+    var box = $("#q-error");
+    var retry = $("#q-retry");
+    if (box){ box.textContent = msg; box.hidden = false; }
+    if (retry){ retry.textContent = t().retry; retry.hidden = false; }
+    announce(msg);
+  }
+
+  function submitLive(){
+    if (state.submitting) return;
+    if (LIVE.status !== "live"){
+      refreshEdition(function(){ if (LIVE.status === "live") submitLive(); else showSubmitError(t().submitError); });
+      return;
+    }
+    if (!LIVE.token){
+      refreshEdition(function(){
+        if (LIVE.token) submitLive();
+        else showSubmitError(t().submitClosed);
+      });
+      return;
+    }
+    var answers = [];
+    for (var i = 0; i < 10; i++){
+      var view = QVIEW[i];
+      var chosen = null;
+      for (var j = 0; view && j < view.opts.length; j++){
+        if (view.opts[j].id === state.answers[i]) chosen = view.opts[j];
+      }
+      if (!chosen){ showSubmitError(t().submitError); return; }
+      answers.push({ question_id: view.id, option_id: chosen.sid });
+    }
+
+    hideSubmitError();
+    state.submitting = true;
+    paintQuizStatus();
+
+    fetch(apiUrl("/api/submit"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ edition_id: LIVE.editionId, token: LIVE.token, answers: answers })
+    }).then(function(res){
+      return res.text().then(function(text){
+        var body = null;
+        try { body = text ? JSON.parse(text) : null; } catch(e){ body = null; }
+        return { status: res.status, body: body };
+      });
+    }).then(function(out){
+      state.submitting = false;
+      var body = out.body || {};
+      if (out.status === 200 && body.ok === true){
+        LIVE.token = null;
+        state.submitted = true;
+        store.set("tenq.submitted", "1");
+        announce(t().submittedNote);
+        loadResults(function(){ enterResults("submitted"); });
+        return;
+      }
+      if (body.error === "already_participated"){
+        state.submitted = true;
+        store.set("tenq.submitted", "1");
+        loadResults(function(){ enterResults("submitted"); });
+        return;
+      }
+      if (body.error === "invalid_token"){
+        LIVE.token = null;
+        refreshEdition(function(){ if (LIVE.token && LIVE.status === "live") submitLive(); else { paintQuizStatus(); showSubmitError(t().submitError); } });
+        return;
+      }
+      if (body.error === "edition_closed" || body.error === "edition_changed"){
+        paintQuizStatus();
+        showSubmitError(t().submitClosed);
+        refreshEdition();
+        return;
+      }
+      paintQuizStatus();
+      showSubmitError(body.message || t().submitError);
+    }).catch(function(){
+      state.submitting = false;
+      paintQuizStatus();
+      showSubmitError(t().submitError);
+    });
+  }
+
   /* ================= i18n ================= */
   var LANGS = ["en","ko","ja","th","fr"];
   var LOCALE = { en:"en-US", ko:"ko-KR", ja:"ja-JP", th:"th-TH", fr:"fr-FR" };
@@ -646,7 +885,21 @@ h1.waitHead{
       submittedNote:"Your ten answers are in.", browseNote:"The last edition is closed. New questions open again at 22:00 ET.",
       footer:"tenq. is a prototype · no accounts, no tracking, no scores",
       slogan:"Ten Questions. One World.",
-      liveQ:function(n){ return "Question " + n + " of 10"; }
+      liveQ:function(n){ return "Question " + n + " of 10"; },
+      apiLive:"Live API", apiOff:"Offline", apiConnecting:"Connecting…",
+      liveEyebrow:"Live · real responses", liveTitle:"Live results",
+      liveMeta:function(n, t){ return n + (n === 1 ? " response so far" : " responses so far") + " · updated " + t; },
+      liveNotice:"<strong>Live.</strong> Every number below counts answers really submitted to the tenq. API. Nothing here is simulated.",
+      noResponses:"<strong>No responses yet.</strong> Nobody has submitted an answer for this edition so far. Until a real answer arrives, every number stays at zero and no sample data is shown.",
+      offlineNotice:"<strong>Offline.</strong> The live API could not be reached, so there are no real numbers to show. Sample numbers appear only in demo mode, from the switch on the opening screen.",
+      offlineLine:"Offline — the live API could not be reached.",
+      liveLine:function(t){ return "Live · your answers go to the tenq. server · closes in " + t; },
+      submitting:"Sending your ten answers…",
+      submitError:"Your answers could not be sent. Check the connection and try again.",
+      submitClosed:"This edition has just closed, so your answers were not counted.",
+      aboutLive:"Questions change once a day at 22:00 ET. Only answers sent to the tenq. API are counted.",
+      retry:"Try again",
+      footerLive:"tenq. · no accounts, no tracking, no scores"
     },
     ko: {
       langLabel:"언어", edition:"글로벌 에디션", ny:"뉴욕", yourTime:"내 시간",
@@ -670,7 +923,21 @@ h1.waitHead{
       submittedNote:"열 개의 답이 모두 들어갔습니다.", browseNote:"지난 호는 닫혔습니다. 새 질문은 22:00 ET에 다시 열립니다.",
       footer:"tenq.는 프로토타입입니다 · 계정도, 추적도, 점수도 없습니다",
       slogan:"Ten Questions. One World.",
-      liveQ:function(n){ return "질문 " + n + " / 10"; }
+      liveQ:function(n){ return "질문 " + n + " / 10"; },
+      apiLive:"라이브 API", apiOff:"오프라인", apiConnecting:"연결 중…",
+      liveEyebrow:"라이브 · 실제 응답", liveTitle:"실시간 결과",
+      liveMeta:function(n, t){ return "지금까지 실제 응답 " + n + "개 · " + t + " 기준"; },
+      liveNotice:"<strong>라이브입니다.</strong> 아래 숫자는 tenq. API로 실제 제출된 답만 집계한 것입니다. 지어낸 값은 하나도 없습니다.",
+      noResponses:"<strong>아직 응답이 없습니다.</strong> 이번 호에는 아직 아무도 답을 보내지 않았습니다. 실제 응답이 오기 전까지 모든 수치는 0으로 남고, 샘플 숫자는 섞지 않습니다.",
+      offlineNotice:"<strong>오프라인입니다.</strong> 라이브 API에 연결하지 못해 실제 수치를 보여 드릴 수 없습니다. 샘플 숫자는 시작 화면의 체험 모드에서만 나옵니다.",
+      offlineLine:"오프라인 — 라이브 API에 연결하지 못했습니다.",
+      liveLine:function(t){ return "라이브 · 답은 tenq. 서버로 전송됩니다 · " + t + " 후 마감"; },
+      submitting:"열 개의 답을 보내는 중입니다…",
+      submitError:"답을 보내지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
+      submitClosed:"이번 호가 방금 마감되어 답이 집계되지 않았습니다.",
+      aboutLive:"질문은 매일 22:00 ET에 바뀝니다. tenq. API로 전송된 답만 집계합니다.",
+      retry:"다시 시도",
+      footerLive:"tenq. · 계정도, 추적도, 점수도 없습니다"
     },
     ja: {
       langLabel:"言語", edition:"グローバル版", ny:"ニューヨーク", yourTime:"現地",
@@ -694,7 +961,21 @@ h1.waitHead{
       submittedNote:"10の答えがそろいました。", browseNote:"前回の回は終了しました。新しい質問は22:00 ETに開きます。",
       footer:"tenq.はプロトタイプです · アカウントも追跡も点数もありません",
       slogan:"Ten Questions. One World.",
-      liveQ:function(n){ return "質問 " + n + " / 10"; }
+      liveQ:function(n){ return "質問 " + n + " / 10"; },
+      apiLive:"ライブAPI", apiOff:"オフライン", apiConnecting:"接続中…",
+      liveEyebrow:"ライブ · 実際の回答", liveTitle:"リアルタイム結果",
+      liveMeta:function(n, t){ return "これまでの実際の回答 " + n + "件 · " + t + " 時点"; },
+      liveNotice:"<strong>ライブです。</strong>下の数字は tenq. API に実際に送られた回答だけを集計したものです。架空の値はありません。",
+      noResponses:"<strong>まだ回答はありません。</strong>この回にはまだ誰も回答を送っていません。実際の回答が届くまで数字はすべて0で、サンプルは混ぜません。",
+      offlineNotice:"<strong>オフラインです。</strong>ライブAPIに接続できず、実際の数字をお見せできません。サンプルの数字は開始画面の体験モードだけに出ます。",
+      offlineLine:"オフライン — ライブAPIに接続できませんでした。",
+      liveLine:function(t){ return "ライブ · 回答は tenq. のサーバーへ送信されます · 締切まで " + t; },
+      submitting:"10の回答を送信中です…",
+      submitError:"回答を送信できませんでした。接続を確かめて、もう一度お試しください。",
+      submitClosed:"この回はたった今終了したため、回答は集計されませんでした。",
+      aboutLive:"質問は毎日22:00 ETに切り替わります。tenq. API に送られた回答だけを集計します。",
+      retry:"もう一度",
+      footerLive:"tenq. · アカウントも追跡も点数もありません"
     },
     th: {
       langLabel:"ภาษา", edition:"ฉบับโลก", ny:"นิวยอร์ก", yourTime:"เวลาของคุณ",
@@ -718,7 +999,21 @@ h1.waitHead{
       submittedNote:"คำตอบสิบข้อของคุณส่งแล้ว", browseNote:"ฉบับล่าสุดปิดแล้ว คำถามชุดใหม่จะเปิดอีกครั้งเวลา 22:00 ET",
       footer:"tenq. เป็นต้นแบบ · ไม่มีบัญชี ไม่มีการติดตาม ไม่มีคะแนน",
       slogan:"Ten Questions. One World.",
-      liveQ:function(n){ return "คำถาม " + n + " จาก 10"; }
+      liveQ:function(n){ return "คำถาม " + n + " จาก 10"; },
+      apiLive:"ไลฟ์ API", apiOff:"ออฟไลน์", apiConnecting:"กำลังเชื่อมต่อ…",
+      liveEyebrow:"ไลฟ์ · คำตอบจริง", liveTitle:"ผลแบบเรียลไทม์",
+      liveMeta:function(n, t){ return "คำตอบจริง " + n + " รายการ · อัปเดต " + t; },
+      liveNotice:"<strong>ไลฟ์</strong> ตัวเลขด้านล่างนับเฉพาะคำตอบที่ส่งเข้าสู่ tenq. API จริงเท่านั้น ไม่มีข้อมูลจำลอง",
+      noResponses:"<strong>ยังไม่มีคำตอบ</strong> ยังไม่มีใครส่งคำตอบในฉบับนี้ จนกว่าจะมีคำตอบจริง ตัวเลขทั้งหมดจะยังเป็นศูนย์ และจะไม่นำข้อมูลตัวอย่างมาเจือปน",
+      offlineNotice:"<strong>ออฟไลน์</strong> เชื่อมต่อไลฟ์ API ไม่ได้ จึงไม่มีตัวเลขจริงให้แสดง ตัวเลขตัวอย่างจะแสดงเฉพาะโหมดทดลองในหน้าเริ่มต้นเท่านั้น",
+      offlineLine:"ออฟไลน์ — เชื่อมต่อไลฟ์ API ไม่ได้",
+      liveLine:function(t){ return "ไลฟ์ · คำตอบถูกส่งไปยังเซิร์ฟเวอร์ tenq. · เหลืออีก " + t; },
+      submitting:"กำลังส่งคำตอบสิบข้อ…",
+      submitError:"ส่งคำตอบไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+      submitClosed:"ฉบับนี้เพิ่งปิด คำตอบของคุณจึงไม่ถูกนับ",
+      aboutLive:"คำถามเปลี่ยนวันละครั้งเวลา 22:00 ET นับเฉพาะคำตอบที่ส่งเข้าสู่ tenq. API",
+      retry:"ลองอีกครั้ง",
+      footerLive:"tenq. · ไม่มีบัญชี ไม่มีการติดตาม ไม่มีคะแนน"
     },
     fr: {
       langLabel:"Langue", edition:"Édition mondiale", ny:"New York", yourTime:"chez vous",
@@ -742,7 +1037,21 @@ h1.waitHead{
       submittedNote:"Vos dix réponses sont enregistrées.", browseNote:"La dernière édition est fermée. Les nouvelles questions reviennent à 22:00 ET.",
       footer:"tenq. est un prototype · sans compte, sans suivi, sans score",
       slogan:"Ten Questions. One World.",
-      liveQ:function(n){ return "Question " + n + " sur 10"; }
+      liveQ:function(n){ return "Question " + n + " sur 10"; },
+      apiLive:"API en direct", apiOff:"Hors ligne", apiConnecting:"Connexion…",
+      liveEyebrow:"En direct · vraies réponses", liveTitle:"Résultats en direct",
+      liveMeta:function(n, t){ return n + (n === 1 ? " réponse réelle" : " réponses réelles") + " à ce jour · " + t; },
+      liveNotice:"<strong>En direct.</strong> Chaque chiffre ci-dessous compte des réponses réellement envoyées à l'API tenq. Rien n'est simulé.",
+      noResponses:"<strong>Pas encore de réponses.</strong> Personne n'a encore répondu pour cette édition. Tant qu'aucune vraie réponse n'arrive, tous les chiffres restent à zéro et aucun exemple n'est affiché.",
+      offlineNotice:"<strong>Hors ligne.</strong> L'API en direct est injoignable, il n'y a donc pas de vrais chiffres à montrer. Les chiffres d'exemple n'apparaissent qu'en mode démo, via l'interrupteur de l'écran d'accueil.",
+      offlineLine:"Hors ligne — l'API en direct est injoignable.",
+      liveLine:function(t){ return "En direct · vos réponses partent vers le serveur tenq. · fermeture dans " + t; },
+      submitting:"Envoi de vos dix réponses…",
+      submitError:"Vos réponses n'ont pas pu être envoyées. Vérifiez la connexion et réessayez.",
+      submitClosed:"Cette édition vient de fermer : vos réponses n'ont pas été comptées.",
+      aboutLive:"Les questions changent une fois par jour à 22:00 ET. Seules les réponses envoyées à l'API tenq. sont comptées.",
+      retry:"Réessayer",
+      footerLive:"tenq. · sans compte, sans suivi, sans score"
     }
   };
 
@@ -874,6 +1183,17 @@ h1.waitHead{
   }
 
   function windowState(now){
+    if (LIVE.status === "live" && LIVE.win && LIVE.win.state){
+      var at = now || (Date.now() + LIVE.offset);
+      return {
+        isOpen: LIVE.win.state === "open",
+        nextOpen: LIVE.win.next_opens_at,
+        closeAt: LIVE.win.closes_at,
+        lastClose: LIVE.win.next_opens_at - 13 * 3600 * 1000,
+        now: at,
+        live: true
+      };
+    }
     now = now || Date.now();
     var p = etParts(new Date(now));
     var mins = p.h * 60 + p.mi + p.s / 60;
@@ -1049,7 +1369,7 @@ h1.waitHead{
   /* ================= render: quiz ================= */
   function renderQuiz(){
     var s = t();
-    var q = QUESTIONS[state.qi];
+    var q = QVIEW[state.qi];
 
     $("#q-cat").textContent = q.cat[state.lang];
     $("#q-text").textContent = q.text[state.lang];
@@ -1081,7 +1401,10 @@ h1.waitHead{
   function paintQuizStatus(){
     var s = t();
     var win = windowState();
-    $("#q-status").textContent = state.demo ? s.demoLine : s.openLine(fmtDur(win.closeAt - win.now));
+    if (state.submitting){ $("#q-status").textContent = s.submitting; return; }
+    if (state.demo){ $("#q-status").textContent = s.demoLine; return; }
+    if (LIVE.status !== "live"){ $("#q-status").textContent = s.offlineLine; return; }
+    $("#q-status").textContent = s.liveLine(fmtDur(win.closeAt - win.now));
   }
 
   function paintProgress(){
@@ -1112,6 +1435,117 @@ h1.waitHead{
   }
 
   function renderResults(){
+    if (!state.demo){ renderLiveResults(); return; }
+    renderDemoResults();
+  }
+
+  function ensureLead(){
+    var lead = $("#r-lead");
+    if (!lead){
+      lead = document.createElement("p");
+      lead.id = "r-lead";
+      lead.className = "hint";
+      lead.style.marginTop = "12px";
+      $("#r-notice").parentNode.insertBefore(lead, $("#r-notice").nextSibling);
+    }
+    return lead;
+  }
+
+  function resultButtons(canAnswer){
+    var s = t();
+    var primary = $("#r-primary");
+    var secondary = $("#r-secondary");
+    var subs = state.mode === "submitted";
+    if (subs && canAnswer){
+      primary.hidden = false;
+      primary.textContent = s.startOver;
+      secondary.hidden = true;
+    } else if (subs){
+      primary.hidden = true;
+      secondary.hidden = false;
+      secondary.textContent = s.backWait;
+    } else {
+      primary.hidden = false;
+      primary.textContent = s.backWait;
+      secondary.hidden = !canAnswer;
+      secondary.textContent = s.startOver;
+    }
+  }
+
+  function labelOf(json, fallback){
+    if (json && json[state.lang]) return json[state.lang];
+    if (json && json.en) return json.en;
+    if (fallback && fallback[state.lang]) return fallback[state.lang];
+    if (fallback && fallback.en) return fallback.en;
+    return "";
+  }
+
+  /* Live results: only numbers the API actually counted. With no responses the
+     page says so instead of showing sample data. */
+  function renderLiveResults(){
+    var s = t();
+    var res = LIVE.results;
+    var list = $("#r-list");
+
+    $("#r-eyebrow").textContent = s.liveEyebrow;
+    $("#r-title").textContent = s.liveTitle;
+    $("#r-about").textContent = s.aboutLive;
+    var demoChip = $("#demoChip");
+    if (demoChip) demoChip.hidden = true;
+    ensureLead().textContent = state.mode === "submitted" ? s.submittedNote : s.browseNote;
+
+    if (LIVE.status !== "live" || !res){
+      $("#r-meta").textContent = "";
+      $("#r-notice").innerHTML = s.offlineNotice;
+      list.innerHTML = "";
+      resultButtons(false);
+      return;
+    }
+
+    var respondents = res.respondents || 0;
+    $("#r-meta").textContent = s.liveMeta(respondents, fmtStamp(new Date()));
+    $("#r-notice").innerHTML = respondents === 0 ? s.noResponses : s.liveNotice;
+
+    var qs = (res.questions || []).slice()
+      .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
+    var html = "";
+    for (var i = 0; i < qs.length; i++){
+      var q = qs[i];
+      var view = QVIEW[i] || {};
+      var mine = state.answers[i];
+      var mineIdx = -1;
+      if (view.opts){
+        for (var k = 0; k < view.opts.length; k++){ if (view.opts[k].id === mine){ mineIdx = k; break; } }
+      }
+      var opts = (q.options || []).slice()
+        .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
+      var rows = "";
+      for (var j = 0; j < opts.length; j++){
+        var o = opts[j];
+        var pct = respondents ? Math.round((o.percent || 0) * 10) / 10 : 0;
+        var isMine = j === mineIdx && state.mode === "submitted";
+        var label = labelOf(o.label, view.opts && view.opts[j] ? view.opts[j].label : null);
+        rows += '<div class="bar' + (isMine ? " mine" : "") + '">' +
+                  '<div class="brow">' +
+                    '<span class="blab">' + esc(label) +
+                      (isMine ? '<span class="yours">' + esc(s.yourAnswer) + '</span>' : '') +
+                    '</span>' +
+                    '<span class="bval">' + (respondents ? pct + '%' : "–") + '</span>' +
+                  '</div>' +
+                  '<div class="track"><i style="width:' + pct + '%"></i></div>' +
+                '</div>';
+      }
+      html += '<li class="res">' +
+                '<p class="eyebrow">' + String(i + 1).padStart(2, "0") + " · " + esc(labelOf(q.category, view.cat)) + '</p>' +
+                '<h3>' + esc(labelOf(q.prompt, view.text)) + '</h3>' +
+                rows +
+              '</li>';
+    }
+    list.innerHTML = html;
+    resultButtons(windowState().isOpen);
+  }
+
+  function renderDemoResults(){
     var s = t();
     var win = windowState();
     var total = 128;
@@ -1164,22 +1598,7 @@ h1.waitHead{
     list.innerHTML = html;
 
     var canAnswer = state.demo || win.isOpen;
-    var primary = $("#r-primary");
-    var secondary = $("#r-secondary");
-    if (subs && canAnswer){
-      primary.hidden = false;
-      primary.textContent = s.startOver;
-      secondary.hidden = true;
-    } else if (subs){
-      primary.hidden = true;
-      secondary.hidden = false;
-      secondary.textContent = s.backWait;
-    } else {
-      primary.hidden = false;
-      primary.textContent = s.backWait;
-      secondary.hidden = !canAnswer;
-      secondary.textContent = s.startOver;
-    }
+    resultButtons(canAnswer);
   }
 
   /* ================= screens ================= */
@@ -1197,7 +1616,8 @@ h1.waitHead{
     $("#lang").value = state.lang;
     $("#langLabel").textContent = t().langLabel;
     $("#lang").setAttribute("aria-label", t().langLabel);
-    $("#f-note").textContent = t().footer;
+    $("#f-note").textContent = (LIVE.status === "live" && !state.demo) ? t().footerLive : t().footer;
+    paintStatus();
 
     if (state.screen === "waiting") renderWaiting();
     else if (state.screen === "quiz") renderQuiz();
@@ -1243,10 +1663,11 @@ h1.waitHead{
 
   /* ================= actions ================= */
   function answer(oi){
-    if (state.lock) return;
-    var q = QUESTIONS[state.qi];
-    var opt = q.opts[oi];
+    if (state.lock || state.submitting) return;
+    var q = QVIEW[state.qi];
+    var opt = q && q.opts[oi];
     if (!opt) return;
+    hideSubmitError();
     state.answers[state.qi] = opt.id;
     store.set("tenq.a" + (state.qi + 1), opt.id);
     try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
@@ -1264,10 +1685,14 @@ h1.waitHead{
     setTimeout(function(){
       state.lock = false;
       if (isLast && complete){
-        state.submitted = true;
-        store.set("tenq.submitted", "1");
-        announce(STR[state.lang].submittedNote);
-        enterResults("submitted");
+        if (state.demo){
+          state.submitted = true;
+          store.set("tenq.submitted", "1");
+          announce(STR[state.lang].submittedNote);
+          enterResults("submitted");
+        } else {
+          submitLive();
+        }
       } else if (isLast){
         paintQuizStatus();
       } else {
@@ -1330,6 +1755,7 @@ h1.waitHead{
     store.set("tenq.demo", on ? "1" : "0");
     $("#w-toggle").setAttribute("aria-checked", on ? "true" : "false");
     $("#demoChip").hidden = !on;
+    paintStatus();
     if (on){
       enterQuiz();
     } else if (windowState().isOpen){
@@ -1337,10 +1763,15 @@ h1.waitHead{
     } else {
       enterWaiting();
     }
+    if (!on){
+      refreshEdition();
+      if (state.screen === "results") loadResults();
+    }
   }
 
   /* ================= tick ================= */
   var lastOpen = null;
+  var lastResultsAt = 0;
   function tick(){
     var win = windowState();
     if (state.screen === "waiting"){
@@ -1357,6 +1788,9 @@ h1.waitHead{
         enterQuiz();
       } else if (!win.isOpen && state.screen === "quiz"){
         enterWaiting();
+      } else if (LIVE.status === "live" && state.screen === "results" && Date.now() - lastResultsAt > 60000){
+        lastResultsAt = Date.now();
+        loadResults();
       }
     }
   }
@@ -1372,9 +1806,11 @@ h1.waitHead{
       render();
     });
 
-    $("#w-explore").addEventListener("click", function(){ enterResults("browse"); });
+    $("#w-explore").addEventListener("click", function(){ enterResults("browse"); if (!state.demo) loadResults(); });
     $("#w-toggle").addEventListener("click", function(){ setDemo(!state.demo); });
     $("#demoChip").addEventListener("click", function(){ setDemo(false); });
+    $("#apiChip").addEventListener("click", function(){ if (!state.demo) refreshEdition(); });
+    $("#q-retry").addEventListener("click", function(){ submitLive(); });
 
     $("#q-opts").addEventListener("click", function(e){
       var btn = e.target.closest(".opt");
@@ -1442,9 +1878,11 @@ h1.waitHead{
     buildRing();
     buildProgress();
     wire();
+    rebuildView();
     chooseStart();
     tick();
     setInterval(tick, 1000);
+    refreshEdition();
   }
 
   if (document.readyState === "loading"){

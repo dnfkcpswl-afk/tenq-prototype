@@ -1,6 +1,7 @@
 /* tenq. service worker — app shell cache.
  *
- * The page is one static file with no backend calls, so the shell (page, manifest,
+ * The page is one static file; the only network calls it makes are to the tenq.
+ * Worker API (/api/...), which this worker never caches. The shell (page, manifest,
  * icons) is all there is to keep. Navigations go to the network first, so a new
  * deploy is picked up on the next open; if the network is gone the last good shell
  * is served instead. Static files are served from the cache and refreshed in the
@@ -9,7 +10,7 @@
  */
 "use strict";
 
-var VERSION = "v1";
+var VERSION = "v2";
 var CACHE = "tenq-shell-" + VERSION;
 var SHELL = [
   "./",
