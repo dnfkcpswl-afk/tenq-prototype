@@ -628,7 +628,11 @@ h1.waitHead{
        live   — talking to the deployed tenq. Worker API; every number shown is real
        error  — the API is unreachable; the page says so and shows no numbers at all
      There is no sample data in this page: no invented answers, no placeholder counts. */
-  var API_BASE = "https://tenq-api.tenq-global.workers.dev";
+  /* On the web the page talks to the Worker API directly. Inside the Pickle
+     mini-app the page has no network of its own, so the same paths go to the
+     mini-app's own backend (app.py), which forwards them to the same API. */
+  var API_BASE = (location.protocol === "https:" || location.protocol === "http:")
+    ? "https://tenq-api.tenq-global.workers.dev" : "";
   var LIVE = {
     status: "connecting",   // connecting | live | error
     offset: 0,              // server clock minus this device, in ms
