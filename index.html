@@ -103,7 +103,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
   letter-spacing:-.045em;
   line-height:1;
 }
-.demoChip{
+.statusChip{
   border:1px solid rgba(56,51,44,.22);
   background:rgba(242,193,78,.30);
   color:var(--ink);
@@ -115,9 +115,9 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-
   cursor:pointer;
   line-height:1.1;
 }
-.demoChip.static{cursor:default}
-.demoChip.live{background:rgba(90,138,96,.16);border-color:rgba(90,138,96,.45);color:#33563B}
-.demoChip.off{background:rgba(56,51,44,.07);border-color:rgba(56,51,44,.24);color:var(--sec)}
+.statusChip.static{cursor:default}
+.statusChip.live{background:rgba(90,138,96,.16);border-color:rgba(90,138,96,.45);color:#33563B}
+.statusChip.off{background:rgba(56,51,44,.07);border-color:rgba(56,51,44,.24);color:var(--sec)}
 .langwrap{position:relative;display:inline-flex;align-items:center;flex:none}
 .langwrap::after{
   content:"";
@@ -271,44 +271,6 @@ h1.waitHead{
 .btn.ghost[disabled]{opacity:.38;cursor:default}
 .btn.ghost.armed{border-color:var(--ink);color:var(--ink);background:rgba(242,193,78,.22)}
 .waitLink{display:block;margin:10px auto 0;max-width:320px}
-
-.demoRow{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:11px;
-  margin:20px auto 0;
-  padding-top:16px;
-  border-top:1px solid var(--hair-soft);
-  width:100%;
-  max-width:320px;
-  color:var(--sec);
-  font-size:12.5px;
-}
-.toggle{
-  position:relative;
-  width:42px;
-  height:24px;
-  flex:none;
-  border-radius:999px;
-  border:1px solid var(--hair);
-  background:rgba(56,51,44,.09);
-  cursor:pointer;
-  padding:0;
-  transition:background .25s ease,border-color .25s ease;
-}
-.toggle::after{
-  content:"";
-  position:absolute;
-  top:2px;left:2px;
-  width:18px;height:18px;
-  border-radius:50%;
-  background:#FFFDF7;
-  box-shadow:0 1px 2px rgba(56,51,44,.22);
-  transition:transform .25s ease;
-}
-.toggle[aria-checked="true"]{background:var(--switch);border-color:rgba(56,51,44,.22)}
-.toggle[aria-checked="true"]::after{transform:translateX(18px)}
 
 /* ---------- quiz ---------- */
 .quiz{padding:10px 20px 8px}
@@ -495,7 +457,6 @@ h1.waitHead{
   .btn.primary{margin:22px 0 0;width:100%;max-width:340px}
   .waitActions{grid-column:2;grid-row:4;width:100%}
   .waitLink{margin:10px 0 0}
-  .demoRow{margin:18px 0 0;justify-content:flex-start;border-top:0;padding-top:0;max-width:none}
   .rule{margin:16px 0 14px}
   .quiz{max-width:640px;margin:0 auto;padding:26px 34px 10px}
   .quizTop{flex-direction:row;justify-content:space-between;align-items:center;margin-bottom:20px}
@@ -528,8 +489,7 @@ h1.waitHead{
         </svg>
         <span class="wordmark">tenq.</span>
       </span>
-      <button class="demoChip" id="demoChip" type="button" hidden>DEMO</button>
-      <span class="demoChip static" id="apiChip" hidden>LIVE</span>
+      <span class="statusChip static" id="apiChip" hidden>LIVE</span>
     </div>
     <label class="langwrap">
       <span class="sr-only" id="langLabel">Language</span>
@@ -587,10 +547,6 @@ h1.waitHead{
           <div class="waitActions">
             <button class="btn primary" id="w-explore" type="button">Explore today's results</button>
             <button class="btn ghost waitLink" id="w-results" type="button" hidden>Explore today's results</button>
-            <div class="demoRow">
-              <span id="w-demolabel">Demo mode</span>
-              <button class="toggle" id="w-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="w-demolabel"></button>
-            </div>
           </div>
         </div>
       </div>
@@ -623,8 +579,8 @@ h1.waitHead{
     <section class="screen" id="scr-results" aria-labelledby="r-title">
       <div class="results">
         <div class="resHead">
-          <p class="eyebrow" id="r-eyebrow">Prototype · sample data</p>
-          <h2 class="resTitle" id="r-title">Sample results</h2>
+          <p class="eyebrow" id="r-eyebrow">tenq.</p>
+          <h2 class="resTitle" id="r-title">Results</h2>
           <p class="resMeta" id="r-meta"></p>
         </div>
         <div class="notice" id="r-notice"></div>
@@ -668,11 +624,10 @@ h1.waitHead{
   };
 
   /* ================= live API ================= */
-  /* The page runs in one of three states:
+  /* The page runs in one of two states:
        live   — talking to the deployed tenq. Worker API; every number shown is real
-       error  — the API is unreachable; no sample numbers are shown at all
-       demo   — the on-page preview built from invented sample answers
-     Demo mode is the only place sample numbers appear, and it says so on screen. */
+       error  — the API is unreachable; the page says so and shows no numbers at all
+     There is no sample data in this page: no invented answers, no placeholder counts. */
   var API_BASE = "https://tenq-api.tenq-global.workers.dev";
   var LIVE = {
     status: "connecting",   // connecting | live | error
@@ -699,62 +654,52 @@ h1.waitHead{
       });
   }
 
-  function localQid(i){ return editionId() + "-q" + String(i + 1).padStart(2, "0"); }
-
-  function buildLocalView(){
-    return QUESTIONS.map(function(q, i){
-      return {
-        id: localQid(i), cat: q.cat, text: q.text,
-        opts: q.opts.map(function(o, j){
-          return { id:o.id, sid:o.id, label:o.label, position:j + 1 };
-        })
-      };
-    });
-  }
-
+  /* The ten questions on screen come only from the API. Before it answers, or when
+     it cannot, QVIEW is empty: the page offers no questions rather than a built-in set. */
   function buildServerView(){
     var list = (LIVE.questions || []).slice()
       .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
-    if (list.length !== 10) return buildLocalView();
-    return list.map(function(q, i){
-      var localIds = OPT_IDS[i] || [];
+    if (list.length !== 10) return null;
+    return list.map(function(q){
       var opts = (q.options || []).slice()
         .sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
       return {
         id: q.id,
         cat: q.category || {},
         text: q.prompt || {},
-        opts: opts.map(function(o, j){
-          return {
-            id: localIds[j] || o.id,   // keep the id this device stores
-            sid: o.id,                 // the id the API counts
-            label: o.label || {},
-            position: o.position
-          };
+        opts: opts.map(function(o){
+          return { id: o.id, sid: o.id, label: o.label || {}, position: o.position };
         })
       };
     });
   }
 
   function rebuildView(){
-    QVIEW = (LIVE.status === "live" && LIVE.questions) ? buildServerView() : buildLocalView();
-    if (!QVIEW.length) QVIEW = buildLocalView();
+    var view = (LIVE.status === "live" && LIVE.questions) ? buildServerView() : null;
+    QVIEW = view || [];
+    pruneAnswers();
+  }
+
+  /* Answers kept on this device only mean something for the options the API is
+     serving now; anything else is dropped so no old id is ever submitted. */
+  function pruneAnswers(){
+    for (var i = 0; i < 10; i++){
+      var q = QVIEW[i];
+      var found = false;
+      for (var j = 0; q && j < q.opts.length; j++){ if (q.opts[j].id === state.answers[i]) found = true; }
+      if (!found && state.answers[i]){ state.answers[i] = null; store.del("tenq.a" + (i + 1)); }
+    }
+    if (state.answers.some(function(a){ return !a; })) state.submitted = false;
   }
 
   function paintStatus(){
     var s = t();
     var chip = $("#apiChip");
-    var demoChip = $("#demoChip");
     if (!chip) return;
-    if (state.demo){
-      chip.hidden = true;
-      if (demoChip) demoChip.hidden = false;
-      return;
-    }
     chip.hidden = false;
-    if (LIVE.status === "live"){ chip.textContent = s.apiLive; chip.className = "demoChip static live"; }
-    else if (LIVE.status === "error"){ chip.textContent = s.apiOff; chip.className = "demoChip static off"; }
-    else { chip.textContent = s.apiConnecting; chip.className = "demoChip static"; }
+    if (LIVE.status === "live"){ chip.textContent = s.apiLive; chip.className = "statusChip static live"; }
+    else if (LIVE.status === "error"){ chip.textContent = s.apiOff; chip.className = "statusChip static off"; }
+    else { chip.textContent = s.apiConnecting; chip.className = "statusChip static"; }
   }
 
   function refreshEdition(done){
@@ -912,35 +857,28 @@ h1.waitHead{
       start:"Start today's 10 questions",
       resume:"Continue today's 10 questions",
       browseOpen:"This edition is open. Answer the ten questions to join today's count.",
-      demo:"Demo mode — preview the ten questions",
-      demoChip:"DEMO",
       questionWord:"Question", answered:"answered",
       qCount:function(n){ return n + " / 10"; },
       back:"Back", reset:"Reset", resetConfirm:"Tap again to clear",
       hint:"You can change earlier answers until you answer the last one.",
       openLine:function(t){ return "Questions are open · closes in " + t; },
-      demoLine:"Prototype preview — your answers stay on this device.",
-      rEyebrow:"Prototype · sample data", rTitle:"Sample results",
-      rMeta:function(n, t){ return n + " fictional demo responses · shown " + t; },
-      notice:"<strong>This is a prototype.</strong> The numbers below come from 128 made-up sample answers, so you can see how a result will look. In live operation tenq. shows only responses actually submitted — and when a question has none, it says “No responses yet.”",
-      about:"Demo questions follow what people were discussing on X, 6–7 December 2026. The answers counted here are invented.",
       yourAnswer:"Your answer", startOver:"Start over", backWait:"Back to the countdown",
       share:"Share these results", shareCopied:"Link copied — paste it anywhere.",
       shareFailed:"Copying is blocked in this browser. Here is the link:",
       shareText:"Ten questions, one world. Here is today's tenq. edition.",
       submittedNote:"Your ten answers are in.", browseNote:"The last edition is closed. New questions open again at 22:00 ET.",
-      footer:"tenq. is a prototype · no accounts, no tracking, no scores",
+      footer:"tenq. · no accounts, no tracking, no scores",
       slogan:"Ten Questions. One World.",
       liveQ:function(n){ return "Question " + n + " of 10"; },
-      apiLive:"Live API", apiOff:"Offline", apiConnecting:"Connecting…",
+      apiLive:"Live", apiOff:"Unavailable", apiConnecting:"Connecting…",
       liveEyebrow:"Live · real responses", liveTitle:"Live results",
       liveTitleOf:function(ed){ return ed + " edition results"; },
       liveMeta:function(n, t, small){ return "n=" + n + (small ? " · early sample" : "") + " · updated " + t; },
       smallNote:function(n){ return "Small sample: only " + n + (n === 1 ? " answer" : " answers") + " so far, so these percentages are an early signal rather than a settled result."; },
       liveNotice:"<strong>Live.</strong> Every number below counts answers really submitted to the tenq. API. Nothing here is simulated.",
       noResponses:"<strong>No responses yet.</strong> Nobody has submitted an answer for this edition so far. Until a real answer arrives, every number stays at zero and no sample data is shown.",
-      offlineNotice:"<strong>Offline.</strong> The live API could not be reached, so there are no real numbers to show. Sample numbers appear only in demo mode, from the switch on the opening screen.",
-      offlineLine:"Offline — the live API could not be reached.",
+      offlineNotice:"<strong>Unavailable.</strong> The tenq. server could not be reached, so there is nothing to show. No number on this page is ever simulated — please try again in a moment.",
+      offlineLine:"Unavailable — the server could not be reached.",
       liveLine:function(t){ return "Live · your answers go to the tenq. server · closes in " + t; },
       submitting:"Sending your ten answers…",
       submitError:"Your answers could not be sent. Check the connection and try again.",
@@ -959,35 +897,28 @@ h1.waitHead{
       start:"오늘의 10문항 시작하기",
       resume:"오늘의 10문항 이어서 하기",
       browseOpen:"이번 호는 아직 열려 있습니다. 열 개 질문에 답하면 오늘의 집계에 함께 들어갑니다.",
-      demo:"체험 모드 · 열 개의 질문을 미리 해 보기",
-      demoChip:"DEMO",
       questionWord:"질문", answered:"답함",
       qCount:function(n){ return n + " / 10"; },
       back:"이전", reset:"초기화", resetConfirm:"한 번 더 누르면 지웁니다",
       hint:"마지막 질문에 답하기 전까지 앞의 답을 고칠 수 있습니다.",
       openLine:function(t){ return "질문이 열려 있습니다 · " + t + " 후 마감"; },
-      demoLine:"체험 화면입니다. 답은 이 기기에만 남습니다.",
-      rEyebrow:"프로토타입 · 샘플 데이터", rTitle:"샘플 결과",
-      rMeta:function(n, t){ return "가상 응답 " + n + "개 · " + t + " 집계"; },
-      notice:"<strong>이 화면은 프로토타입입니다.</strong> 아래 숫자는 결과가 어떻게 보이는지 보여 드리기 위한 128개의 가상 응답입니다. 실제 운영에서는 정말로 제출된 응답만 집계하며, 응답이 없는 질문은 “아직 응답이 없습니다”라고 표시합니다.",
-      about:"시연 문항은 2026년 12월 6–7일 X에서 오가던 이야기를 바탕으로 골랐습니다. 응답 수치는 지어낸 것입니다.",
       yourAnswer:"내 답", startOver:"처음부터", backWait:"카운트다운으로",
       share:"이 결과 공유하기", shareCopied:"링크를 복사했습니다. 원하는 곳에 붙여 넣으세요.",
       shareFailed:"이 브라우저에서는 복사가 막혀 있습니다. 주소를 직접 복사해 주세요:",
       shareText:"열 개의 질문, 하나의 세계. 오늘의 tenq.입니다.",
       submittedNote:"열 개의 답이 모두 들어갔습니다.", browseNote:"지난 호는 닫혔습니다. 새 질문은 22:00 ET에 다시 열립니다.",
-      footer:"tenq.는 프로토타입입니다 · 계정도, 추적도, 점수도 없습니다",
+      footer:"tenq. · 계정도, 추적도, 점수도 없습니다",
       slogan:"Ten Questions. One World.",
       liveQ:function(n){ return "질문 " + n + " / 10"; },
-      apiLive:"라이브 API", apiOff:"오프라인", apiConnecting:"연결 중…",
+      apiLive:"라이브", apiOff:"이용 불가", apiConnecting:"연결 중…",
       liveEyebrow:"라이브 · 실제 응답", liveTitle:"실시간 결과",
       liveTitleOf:function(ed){ return ed + " 에디션 결과"; },
       liveMeta:function(n, t, small){ return "n=" + n + (small ? " · 초기 응답" : "") + " · " + t + " 기준"; },
       smallNote:function(n){ return "응답이 " + n + "개뿐인 초기 집계라 비율은 경향을 보는 참고값입니다. 응답이 늘면 수치가 달라집니다."; },
       liveNotice:"<strong>라이브입니다.</strong> 아래 숫자는 tenq. API로 실제 제출된 답만 집계한 것입니다. 지어낸 값은 하나도 없습니다.",
       noResponses:"<strong>아직 응답이 없습니다.</strong> 이번 호에는 아직 아무도 답을 보내지 않았습니다. 실제 응답이 오기 전까지 모든 수치는 0으로 남고, 샘플 숫자는 섞지 않습니다.",
-      offlineNotice:"<strong>오프라인입니다.</strong> 라이브 API에 연결하지 못해 실제 수치를 보여 드릴 수 없습니다. 샘플 숫자는 시작 화면의 체험 모드에서만 나옵니다.",
-      offlineLine:"오프라인 — 라이브 API에 연결하지 못했습니다.",
+      offlineNotice:"<strong>이용할 수 없습니다.</strong> tenq. 서버에 연결하지 못해 보여 드릴 수치가 없습니다. 이 화면의 숫자를 지어내지는 않습니다. 잠시 후 다시 시도해 주세요.",
+      offlineLine:"이용할 수 없습니다 — 서버에 연결하지 못했습니다.",
       liveLine:function(t){ return "라이브 · 답은 tenq. 서버로 전송됩니다 · " + t + " 후 마감"; },
       submitting:"열 개의 답을 보내는 중입니다…",
       submitError:"답을 보내지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
@@ -1006,35 +937,28 @@ h1.waitHead{
       start:"今日の10の質問を始める",
       resume:"今日の10の質問を続ける",
       browseOpen:"この回はまだ受付中です。10の質問に答えると今日の集計に入ります。",
-      demo:"体験モード · 10の質問を先に試す",
-      demoChip:"DEMO",
       questionWord:"質問", answered:"回答済み",
       qCount:function(n){ return n + " / 10"; },
       back:"戻る", reset:"リセット", resetConfirm:"もう一度で消去",
       hint:"最後の質問に答えるまで、前の答えを直せます。",
       openLine:function(t){ return "質問受付中 · 締切まで " + t; },
-      demoLine:"体験画面です。答えはこの端末にだけ残ります。",
-      rEyebrow:"プロトタイプ · サンプルデータ", rTitle:"サンプル結果",
-      rMeta:function(n, t){ return "架空の回答 " + n + "件 · " + t + " 集計"; },
-      notice:"<strong>この画面はプロトタイプです。</strong>下の数字は、結果がどう見えるかを示すための128件の架空の回答です。実際の運用では、本当に提出された回答だけを集計し、回答がない質問には「まだ回答はありません」と表示します。",
-      about:"デモの質問は、2026年12月6〜7日にXで交わされていた話題をもとにしています。回答数は架空です。",
       yourAnswer:"あなたの答え", startOver:"最初から", backWait:"カウントダウンへ",
       share:"この結果を共有する", shareCopied:"リンクをコピーしました。好きな場所に貼り付けてください。",
       shareFailed:"このブラウザではコピーがブロックされています。このリンクをご利用ください:",
       shareText:"10の質問、ひとつの世界。今日のtenq.です。",
       submittedNote:"10の答えがそろいました。", browseNote:"前回の回は終了しました。新しい質問は22:00 ETに開きます。",
-      footer:"tenq.はプロトタイプです · アカウントも追跡も点数もありません",
+      footer:"tenq. · アカウントも追跡も点数もありません",
       slogan:"Ten Questions. One World.",
       liveQ:function(n){ return "質問 " + n + " / 10"; },
-      apiLive:"ライブAPI", apiOff:"オフライン", apiConnecting:"接続中…",
+      apiLive:"ライブ", apiOff:"利用不可", apiConnecting:"接続中…",
       liveEyebrow:"ライブ · 実際の回答", liveTitle:"リアルタイム結果",
       liveTitleOf:function(ed){ return ed + " 版の結果"; },
       liveMeta:function(n, t, small){ return "n=" + n + (small ? " · 初期回答" : "") + " · " + t + " 時点"; },
       smallNote:function(n){ return "回答が" + n + "件だけの初期集計のため、割合は傾向を見るための参考値です。回答が増えると数値は変わります。"; },
       liveNotice:"<strong>ライブです。</strong>下の数字は tenq. API に実際に送られた回答だけを集計したものです。架空の値はありません。",
       noResponses:"<strong>まだ回答はありません。</strong>この回にはまだ誰も回答を送っていません。実際の回答が届くまで数字はすべて0で、サンプルは混ぜません。",
-      offlineNotice:"<strong>オフラインです。</strong>ライブAPIに接続できず、実際の数字をお見せできません。サンプルの数字は開始画面の体験モードだけに出ます。",
-      offlineLine:"オフライン — ライブAPIに接続できませんでした。",
+      offlineNotice:"<strong>利用できません。</strong>tenq.のサーバーに接続できず、お見せできる数字がありません。この画面の数字をでっち上げることはありません。しばらくしてからもう一度お試しください。",
+      offlineLine:"利用できません — サーバーに接続できませんでした。",
       liveLine:function(t){ return "ライブ · 回答は tenq. のサーバーへ送信されます · 締切まで " + t; },
       submitting:"10の回答を送信中です…",
       submitError:"回答を送信できませんでした。接続を確かめて、もう一度お試しください。",
@@ -1053,35 +977,28 @@ h1.waitHead{
       start:"เริ่ม 10 คำถามของวันนี้",
       resume:"ทำ 10 คำถามของวันนี้ต่อ",
       browseOpen:"ฉบับนี้ยังเปิดอยู่ ตอบสิบคำถามเพื่อร่วมอยู่ในผลของวันนี้",
-      demo:"โหมดทดลอง · ลองทำสิบคำถามก่อน",
-      demoChip:"DEMO",
       questionWord:"คำถาม", answered:"ตอบแล้ว",
       qCount:function(n){ return n + " / 10"; },
       back:"ย้อนกลับ", reset:"รีเซ็ต", resetConfirm:"แตะอีกครั้งเพื่อล้าง",
       hint:"แก้คำตอบก่อนหน้าได้จนกว่าจะตอบข้อสุดท้าย",
       openLine:function(t){ return "คำถามเปิดอยู่ · เหลืออีก " + t; },
-      demoLine:"หน้าทดลอง คำตอบอยู่บนเครื่องนี้เท่านั้น",
-      rEyebrow:"ต้นแบบ · ข้อมูลตัวอย่าง", rTitle:"ผลตัวอย่าง",
-      rMeta:function(n, t){ return "คำตอบสมมติ " + n + " ชุด · รวมเมื่อ " + t; },
-      notice:"<strong>หน้านี้เป็นต้นแบบ</strong> ตัวเลขด้านล่างมาจากคำตอบตัวอย่างสมมติ 128 ชุด เพื่อให้เห็นว่าผลลัพธ์จะมีหน้าตาอย่างไร ในการใช้งานจริง tenq. จะแสดงเฉพาะคำตอบที่ส่งมาจริงเท่านั้น และถ้ายังไม่มีคำตอบจะแสดงว่า “ยังไม่มีคำตอบ”",
-      about:"คำถามตัวอย่างอิงจากสิ่งที่ผู้คนพูดถึงบน X ระหว่าง 6–7 ธันวาคม 2026 ตัวเลขคำตอบเป็นเรื่องสมมติ",
       yourAnswer:"คำตอบของคุณ", startOver:"เริ่มใหม่", backWait:"กลับไปนับถอยหลัง",
       share:"แชร์ผลลัพธ์นี้", shareCopied:"คัดลอกลิงก์แล้ว นำไปวางที่ไหนก็ได้",
       shareFailed:"เบราว์เซอร์นี้บล็อกการคัดลอก นี่คือลิงก์:",
       shareText:"สิบคำถาม หนึ่งโลก นี่คือ tenq. ของวันนี้",
       submittedNote:"คำตอบสิบข้อของคุณส่งแล้ว", browseNote:"ฉบับล่าสุดปิดแล้ว คำถามชุดใหม่จะเปิดอีกครั้งเวลา 22:00 ET",
-      footer:"tenq. เป็นต้นแบบ · ไม่มีบัญชี ไม่มีการติดตาม ไม่มีคะแนน",
+      footer:"tenq. · ไม่มีบัญชี ไม่มีการติดตาม ไม่มีคะแนน",
       slogan:"Ten Questions. One World.",
       liveQ:function(n){ return "คำถาม " + n + " จาก 10"; },
-      apiLive:"ไลฟ์ API", apiOff:"ออฟไลน์", apiConnecting:"กำลังเชื่อมต่อ…",
+      apiLive:"ไลฟ์", apiOff:"ใช้งานไม่ได้", apiConnecting:"กำลังเชื่อมต่อ…",
       liveEyebrow:"ไลฟ์ · คำตอบจริง", liveTitle:"ผลแบบเรียลไทม์",
       liveTitleOf:function(ed){ return "ผลฉบับ " + ed; },
       liveMeta:function(n, t, small){ return "n=" + n + (small ? " · คำตอบช่วงต้น" : "") + " · อัปเดต " + t; },
       smallNote:function(n){ return "เป็นการรวมผลช่วงต้นที่มีเพียง " + n + " คำตอบ เปอร์เซ็นต์จึงเป็นเพียงแนวโน้มเบื้องต้น ตัวเลขจะเปลี่ยนเมื่อมีคำตอบเพิ่ม"; },
       liveNotice:"<strong>ไลฟ์</strong> ตัวเลขด้านล่างนับเฉพาะคำตอบที่ส่งเข้าสู่ tenq. API จริงเท่านั้น ไม่มีข้อมูลจำลอง",
       noResponses:"<strong>ยังไม่มีคำตอบ</strong> ยังไม่มีใครส่งคำตอบในฉบับนี้ จนกว่าจะมีคำตอบจริง ตัวเลขทั้งหมดจะยังเป็นศูนย์ และจะไม่นำข้อมูลตัวอย่างมาเจือปน",
-      offlineNotice:"<strong>ออฟไลน์</strong> เชื่อมต่อไลฟ์ API ไม่ได้ จึงไม่มีตัวเลขจริงให้แสดง ตัวเลขตัวอย่างจะแสดงเฉพาะโหมดทดลองในหน้าเริ่มต้นเท่านั้น",
-      offlineLine:"ออฟไลน์ — เชื่อมต่อไลฟ์ API ไม่ได้",
+      offlineNotice:"<strong>ใช้งานไม่ได้</strong> เชื่อมต่อเซิร์ฟเวอร์ tenq. ไม่ได้ จึงไม่มีตัวเลขให้แสดง หน้านี้ไม่สร้างตัวเลขขึ้นเอง กรุณาลองอีกครั้งในอีกสักครู่",
+      offlineLine:"ใช้งานไม่ได้ — เชื่อมต่อเซิร์ฟเวอร์ไม่ได้",
       liveLine:function(t){ return "ไลฟ์ · คำตอบถูกส่งไปยังเซิร์ฟเวอร์ tenq. · เหลืออีก " + t; },
       submitting:"กำลังส่งคำตอบสิบข้อ…",
       submitError:"ส่งคำตอบไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
@@ -1100,35 +1017,28 @@ h1.waitHead{
       start:"Commencer les 10 questions du jour",
       resume:"Reprendre les 10 questions du jour",
       browseOpen:"Cette édition est encore ouverte. Répondez aux dix questions pour figurer dans le décompte du jour.",
-      demo:"Mode démo — essayer les dix questions",
-      demoChip:"DEMO",
       questionWord:"Question", answered:"répondue",
       qCount:function(n){ return n + " / 10"; },
       back:"Retour", reset:"Réinitialiser", resetConfirm:"Appuyez encore pour effacer",
       hint:"Vous pouvez modifier vos réponses jusqu'à la dernière question.",
       openLine:function(t){ return "Questions ouvertes · fermeture dans " + t; },
-      demoLine:"Aperçu du prototype — vos réponses restent sur cet appareil.",
-      rEyebrow:"Prototype · données d'exemple", rTitle:"Résultats d'exemple",
-      rMeta:function(n, t){ return n + " réponses fictives · agrégées à " + t; },
-      notice:"<strong>Cette page est un prototype.</strong> Les chiffres ci-dessous viennent de 128 réponses fictives, pour montrer à quoi ressemblera un résultat. En production, tenq. n'affiche que les réponses réellement envoyées — et « Pas encore de réponses » lorsqu'il n'y en a aucune.",
-      about:"Les questions de démo suivent les sujets discutés sur X les 6 et 7 décembre 2026. Les réponses comptées ici sont fictives.",
       yourAnswer:"Votre réponse", startOver:"Recommencer", backWait:"Retour au compte à rebours",
       share:"Partager ces résultats", shareCopied:"Lien copié — collez-le où vous voulez.",
       shareFailed:"La copie est bloquée dans ce navigateur. Voici le lien :",
       shareText:"Dix questions, un seul monde. Voici l'édition du jour de tenq.",
       submittedNote:"Vos dix réponses sont enregistrées.", browseNote:"La dernière édition est fermée. Les nouvelles questions reviennent à 22:00 ET.",
-      footer:"tenq. est un prototype · sans compte, sans suivi, sans score",
+      footer:"tenq. · sans compte, sans suivi, sans score",
       slogan:"Ten Questions. One World.",
       liveQ:function(n){ return "Question " + n + " sur 10"; },
-      apiLive:"API en direct", apiOff:"Hors ligne", apiConnecting:"Connexion…",
+      apiLive:"En direct", apiOff:"Indisponible", apiConnecting:"Connexion…",
       liveEyebrow:"En direct · vraies réponses", liveTitle:"Résultats en direct",
       liveTitleOf:function(ed){ return "Résultats de l'édition " + ed; },
       liveMeta:function(n, t, small){ return "n=" + n + (small ? " · début de collecte" : "") + " · mis à jour " + t; },
       smallNote:function(n){ return "Échantillon réduit : " + n + " réponses seulement, ces pourcentages donnent une tendance et ne sont pas un résultat établi."; },
       liveNotice:"<strong>En direct.</strong> Chaque chiffre ci-dessous compte des réponses réellement envoyées à l'API tenq. Rien n'est simulé.",
       noResponses:"<strong>Pas encore de réponses.</strong> Personne n'a encore répondu pour cette édition. Tant qu'aucune vraie réponse n'arrive, tous les chiffres restent à zéro et aucun exemple n'est affiché.",
-      offlineNotice:"<strong>Hors ligne.</strong> L'API en direct est injoignable, il n'y a donc pas de vrais chiffres à montrer. Les chiffres d'exemple n'apparaissent qu'en mode démo, via l'interrupteur de l'écran d'accueil.",
-      offlineLine:"Hors ligne — l'API en direct est injoignable.",
+      offlineNotice:"<strong>Indisponible.</strong> Le serveur tenq. est injoignable, il n'y a donc rien à afficher. Aucun chiffre de cette page n'est simulé — réessayez dans un instant.",
+      offlineLine:"Indisponible — le serveur est injoignable.",
       liveLine:function(t){ return "En direct · vos réponses partent vers le serveur tenq. · fermeture dans " + t; },
       submitting:"Envoi de vos dix réponses…",
       submitError:"Vos réponses n'ont pas pu être envoyées. Vérifiez la connexion et réessayez.",
@@ -1137,97 +1047,6 @@ h1.waitHead{
       retry:"Réessayer",
       footerLive:"tenq. · sans compte, sans suivi, sans score"
     }
-  };
-
-  /* ================= content ================= */
-  /* Demo questions follow what was being discussed on X on 6–7 Dec 2026.
-     Counts are invented sample values; the page says so. */
-  var OPT_IDS = [
-    ["deep","started","waiting","notmygame"],
-    ["opening","weekday","stream","skip"],
-    ["team","hosts","deathgroup","mascot"],
-    ["yes","little","no","none"],
-    ["done","half","notyet","nogifts"],
-    ["camera","look","clear","warm"],
-    ["privacy","accuracy","speed","cost"],
-    ["binge","nightly","live","later"],
-    ["baked","family","sweets","drinks"],
-    ["person","place","made","unplanned"]
-  ];
-  var COUNTS = [
-    [61,24,31,12],
-    [38,41,37,12],
-    [46,30,33,19],
-    [27,49,38,14],
-    [22,34,58,14],
-    [31,52,33,12],
-    [58,41,18,11],
-    [44,29,26,29],
-    [35,41,30,22],
-    [38,27,24,39]
-  ];
-
-  var CONTENT = {
-    en: [
-      {c:"Games · Experience", q:"GTA 6 is finally out. Where are you with it?", o:["Deep in it","Just getting started","Waiting for the right moment","Not my kind of game"]},
-      {c:"Film · Preference", q:"Avengers: Doomsday is almost here, and the promos are everywhere. How do you see a film everyone's talking about?", o:["Opening night, no spoilers","A quiet weekday show","Wait for streaming","I'll skip the hype"]},
-      {c:"Sport · Perception", q:"The 2027 Women's World Cup draw is this week, with Brazil hosting. What do you look at first?", o:["Where my team lands","How the hosts will do","A group of death","The mascot and the posters"]},
-      {c:"Music · Perception", q:"This year's Grammy nominations are out. Do awards change what you listen to?", o:["Yes — I check the nominees","A little","No — I find my own","I don't follow awards"]},
-      {c:"Everyday · Behaviour", q:"The holidays are close. How is your gift shopping going?", o:["Done and wrapped","Halfway there","Not started yet","I don't do gifts"]},
-      {c:"Sky · Experience", q:"The last full moon of 2026 rises on Christmas Eve. Would you step outside to see it?", o:["With a camera","Just to look up","If the sky is clear","I'd rather stay warm"]},
-      {c:"AI · Opinion", q:"AI can now run inside a company's own data centre. When AI handles your work, what matters most?", o:["That my data stays private","That the answer is right","That it is fast","That it costs little"]},
-      {c:"Streaming · Preference", q:"The final season of Stranger Things is drawing to a close. How do you watch a finale?", o:["All at once, overnight","One episode a night","With friends, live","I'm saving it for later"]},
-      {c:"Food · Preference", q:"Holiday groceries are being bought. Which food makes the season feel real?", o:["Something baked","A family dish","Chocolate and sweets","The drinks"]},
-      {c:"Year · Reflection", q:"2026 is almost over. Which of these will you remember longest?", o:["A person","A place","Something I made","A moment I didn't plan"]}
-    ],
-    ko: [
-      {c:"게임 · 경험", q:"GTA 6이 드디어 나왔습니다. 지금 어디쯤인가요?", o:["한참 빠져 있어요","이제 시작했어요","때를 기다리는 중이에요","제 취향은 아니에요"]},
-      {c:"영화 · 선호", q:"‘어벤져스: 둠스데이’ 개봉이 코앞이고 예고가 도처에 깔렸습니다. 모두가 말하는 화제작, 어떻게 보시나요?", o:["개봉 첫날, 스포일러 없이","한적한 평일 상영","스트리밍으로","유행은 건너뜁니다"]},
-      {c:"스포츠 · 인식", q:"브라질에서 열리는 2027 여자 월드컵 조 추첨이 이번 주입니다. 가장 먼저 보는 것은?", o:["내 응원팀이 뽑힌 조","개최국 브라질의 성적","죽음의 조","마스코트와 포스터"]},
-      {c:"음악 · 인식", q:"올해 그래미 후보가 발표됐습니다. 시상식이 당신이 듣는 음악을 바꾸나요?", o:["네 — 후보를 챙겨 듣습니다","조금은요","아니요 — 제가 찾아 듣습니다","시상식은 챙기지 않습니다"]},
-      {c:"일상 · 행동", q:"연말이 코앞입니다. 선물 준비는 어떻게 되어가나요?", o:["다 사서 포장까지 했어요","절반쯤 했어요","아직 시작도 못 했어요","선물은 하지 않아요"]},
-      {c:"하늘 · 경험", q:"2026년의 마지막 보름달이 크리스마스 이브에 뜹니다. 밖에 나가 볼까요?", o:["카메라를 들고 나갑니다","그냥 올려다보러 나갑니다","하늘이 맑다면요","따뜻한 방에 있을래요"]},
-      {c:"AI · 의견", q:"이제 AI를 회사 자체 데이터센터 안에서 돌릴 수 있게 됐습니다. AI가 당신의 일을 맡을 때 가장 중요한 것은?", o:["내 데이터가 밖으로 나가지 않는 것","답이 정확한 것","빠른 것","비용이 적게 드는 것"]},
-      {c:"스트리밍 · 선호", q:"‘기묘한 이야기’ 마지막 시즌이 끝을 향해 갑니다. 마지막화는 어떻게 보시나요?", o:["밤새 한 번에","하루 한 편씩","친구들과 실시간으로","아껴 두었다가 나중에"]},
-      {c:"음식 · 선호", q:"연말 장을 보는 계절입니다. 이 계절을 실감하게 하는 음식은?", o:["갓 구운 것","집안의 한 접시","초콜릿과 과자","마시는 것"]},
-      {c:"한 해 · 회고", q:"2026년도 거의 끝났습니다. 가장 오래 기억에 남을 것은?", o:["한 사람","한 장소","내가 만든 것","계획에 없던 순간"]}
-    ],
-    ja: [
-      {c:"ゲーム · 経験", q:"GTA 6がついに発売。今どこまで進んでいますか？", o:["どっぷり浸かっている","始めたばかり","その気になるまで待つ","自分の好みではない"]},
-      {c:"映画 · 好み", q:"『アベンジャーズ／ドゥームズデイ』の公開が近づき、予告編があちこちに。話題作はどう観ますか？", o:["初日に、ネタバレなしで","平日の静かな回","配信を待つ","流行には乗らない"]},
-      {c:"スポーツ · 知覚", q:"ブラジル開催の2027女子ワールドカップ抽選が今週。最初に気になるのは？", o:["自分の応援チームの組","開催国ブラジルの行方","死の組","マスコットとポスター"]},
-      {c:"音楽 · 知覚", q:"今年のグラミー候補が発表されました。授賞は聴く音楽を変えますか？", o:["はい — 候補を聴く","少しは","いいえ — 自分で探す","授賞式は追わない"]},
-      {c:"日常 · 行動", q:"年末が近づいてきました。贈り物の準備はどうですか？", o:["買って包み終えた","半分くらい","まだ始めていない","贈り物はしない"]},
-      {c:"空 · 経験", q:"2026年最後の満月がクリスマスイブに昇ります。外に出て見ますか？", o:["カメラを持って","ただ見上げに","空が晴れていれば","暖かい部屋にいたい"]},
-      {c:"AI · 意見", q:"AIを自社のデータセンター内で動かせるようになりました。AIが仕事を担うとき、一番大事なのは？", o:["データが外に出ないこと","答えが正確なこと","速いこと","費用が少ないこと"]},
-      {c:"配信 · 好み", q:"『ストレンジャー・シングス』最終シーズンが終わりに近づいています。最終話はどう観ますか？", o:["一気に夜通し","一晩に一話ずつ","友達と同時に","取っておいて後で"]},
-      {c:"食 · 好み", q:"年末の買い出しの季節。季節を感じさせる食べ物は？", o:["焼き菓子","家の一品","チョコレートとお菓子","飲み物"]},
-      {c:"一年 · 回想", q:"2026年ももうすぐ終わり。一番長く覚えているのは？", o:["ある人","ある場所","自分が作ったもの","予定になかった瞬間"]}
-    ],
-    th: [
-      {c:"เกม · ประสบการณ์", q:"GTA 6 ออกแล้ว ตอนนี้คุณอยู่ตรงไหน", o:["เล่นหนักมาก","เพิ่งเริ่ม","รอจังหวะที่ใช่","ไม่ใช่แนวของฉัน"]},
-      {c:"หนัง · ความชอบ", q:"Avengers: Doomsday ใกล้ฉายแล้ว โปรโมชันเต็มไปหมด หนังที่ใคร ๆ ก็พูดถึง คุณดูแบบไหน", o:["รอบแรก ไม่สปอยล์","รอบวันธรรมดาที่คนน้อย","รอดูสตรีม","ข้ามกระแสไป"]},
-      {c:"กีฬา · การรับรู้", q:"การจับสลากฟุตบอลหญิงโลก 2027 ที่บราซิลเป็นเจ้าภาพมีขึ้นสัปดาห์นี้ คุณดูอะไรก่อน", o:["สายของทีมที่เชียร์","เจ้าภาพบราซิลจะเป็นอย่างไร","สายมรณะ","มาสคอตกับโปสเตอร์"]},
-      {c:"ดนตรี · การรับรู้", q:"ผู้เข้าชิงรางวัลแกรมมี่ปีนี้ออกแล้ว รางวัลเปลี่ยนสิ่งที่คุณฟังไหม", o:["เปลี่ยน — ตามฟังผู้เข้าชิง","นิดหน่อย","ไม่เปลี่ยน — ฉันหาเอง","ไม่ตามรางวัล"]},
-      {c:"ชีวิตประจำวัน · พฤติกรรม", q:"เทศกาลใกล้เข้ามาแล้ว การซื้อของขวัญของคุณเป็นอย่างไร", o:["ซื้อครบห่อแล้ว","ครึ่งทาง","ยังไม่เริ่ม","ไม่ให้ของขวัญ"]},
-      {c:"ท้องฟ้า · ประสบการณ์", q:"พระจันทร์เต็มดวงดวงสุดท้ายของปี 2026 ขึ้นในคืนคริสต์มาสอีฟ คุณจะออกไปดูไหม", o:["พร้อมกล้อง","แค่ออกไปมอง","ถ้าท้องฟ้าโปร่ง","ขออยู่ในที่อุ่นดีกว่า"]},
-      {c:"AI · ความเห็น", q:"ตอนนี้ AI รันในศูนย์ข้อมูลของบริษัทเองได้แล้ว เมื่อ AI ทำงานให้คุณ อะไรสำคัญที่สุด", o:["ข้อมูลไม่รั่วไหล","คำตอบถูกต้อง","เร็ว","ค่าใช้จ่ายต่ำ"]},
-      {c:"สตรีมมิ่ง · ความชอบ", q:"ซีซันสุดท้ายของ Stranger Things กำลังจะจบ คุณดูตอนจบแบบไหน", o:["ดูรวดเดียวข้ามคืน","คืนละตอน","ดูพร้อมเพื่อนแบบสด","เก็บไว้ดูทีหลัง"]},
-      {c:"อาหาร · ความชอบ", q:"ถึงเวลาซื้อของเข้าบ้านช่วงเทศกาล อาหารอะไรทำให้รู้สึกถึงเทศกาลจริง ๆ", o:["ของอบใหม่ ๆ","อาหารประจำบ้าน","ช็อกโกแลตและขนม","เครื่องดื่ม"]},
-      {c:"ปี · การย้อนคิด", q:"ปี 2026 ใกล้จบแล้ว คุณจะจำสิ่งไหนได้นานที่สุด", o:["คนคนหนึ่ง","สถานที่หนึ่ง","สิ่งที่ฉันทำขึ้น","ช่วงเวลาที่ไม่ได้วางแผน"]}
-    ],
-    fr: [
-      {c:"Jeu · Expérience", q:"GTA 6 est enfin sorti. Où en êtes-vous ?", o:["À fond dedans","Je commence à peine","J'attends le bon moment","Ce n'est pas mon genre"]},
-      {c:"Cinéma · Préférence", q:"Avengers: Doomsday arrive, et les bandes-annonces sont partout. Comment voyez-vous un film dont tout le monde parle ?", o:["Le soir de sortie, sans spoiler","Une séance calme en semaine","Attendre le streaming","Je passe la hype"]},
-      {c:"Sport · Perception", q:"Le tirage de la Coupe du monde féminine 2027, organisée par le Brésil, a lieu cette semaine. Que regardez-vous en premier ?", o:["La poule de mon équipe","La performance des hôtes","Un groupe de la mort","La mascotte et les affiches"]},
-      {c:"Musique · Perception", q:"Les nominations aux Grammy sont tombées. Les prix changent-ils ce que vous écoutez ?", o:["Oui — j'écoute les nommés","Un peu","Non — je cherche moi-même","Je ne suis pas les prix"]},
-      {c:"Quotidien · Comportement", q:"Les fêtes approchent. Où en sont vos cadeaux ?", o:["Achetés et emballés","À moitié","Pas encore commencé","Je n'offre pas de cadeaux"]},
-      {c:"Ciel · Expérience", q:"La dernière pleine lune de 2026 se lève à la veille de Noël. Sortiriez-vous la voir ?", o:["Avec un appareil photo","Juste pour lever les yeux","Si le ciel est dégagé","Je préfère rester au chaud"]},
-      {c:"IA · Opinion", q:"Une IA peut désormais tourner dans le centre de données d'une entreprise. Quand une IA fait votre travail, qu'est-ce qui compte le plus ?", o:["Que mes données restent privées","Que la réponse soit juste","Que ce soit rapide","Que ça coûte peu"]},
-      {c:"Streaming · Préférence", q:"La dernière saison de Stranger Things s'achève. Comment regardez-vous un final ?", o:["Tout d'un coup, dans la nuit","Un épisode par soir","En direct avec des amis","Je le garde pour plus tard"]},
-      {c:"Cuisine · Préférence", q:"C'est le temps des courses de fêtes. Quel aliment rend la saison réelle ?", o:["Quelque chose de cuit au four","Un plat de famille","Chocolat et sucreries","Les boissons"]},
-      {c:"Année · Réflexion", q:"2026 s'achève. De quoi vous souviendrez-vous le plus longtemps ?", o:["Une personne","Un lieu","Quelque chose que j'ai fait","Un moment imprévu"]}
-    ]
   };
 
   /* ================= time (America/New_York) ================= */
@@ -1338,7 +1157,6 @@ h1.waitHead{
   /* ================= state ================= */
   var state = {
     lang: "en",
-    demo: false,
     answers: new Array(10).fill(null),
     submitted: false,
     qi: 0,
@@ -1355,23 +1173,14 @@ h1.waitHead{
   function loadState(){
     var saved = store.get("tenq.lang", null);
     state.lang = saved && LANGS.indexOf(saved) >= 0 ? saved : detectLang();
-    state.demo = store.get("tenq.demo") === "1";
-    // Until this version every completion was a demo completion (there was no API),
-    // so an old flag is moved to the demo key once and never read as a real send.
-    if (store.get("tenq.v") !== "2"){
-      if (store.get("tenq.submitted") === "1" && store.get("tenq.demo.submitted") !== "1"){
-        store.set("tenq.demo.submitted", "1");
-      }
-      store.del("tenq.submitted");
-      store.set("tenq.v", "2");
-    }
-    state.submitted = store.get(state.demo ? "tenq.demo.submitted" : "tenq.submitted") === "1";
+    // Earlier builds kept a demo flag and a demo completion flag on the device.
+    // Nothing reads them now; clearing them keeps no device in a preview state.
+    store.del("tenq.demo");
+    store.del("tenq.demo.submitted");
+    state.submitted = store.get("tenq.submitted") === "1";
     for (var i = 0; i < 10; i++){
-      var v = store.get("tenq.a" + (i + 1), null);
-      var ok = QUESTIONS[i].opts.filter(function(o){ return o.id === v; }).length > 0;
-      state.answers[i] = ok ? v : null;
+      state.answers[i] = store.get("tenq.a" + (i + 1), null);
     }
-    if (state.answers.some(function(a){ return !a; })) state.submitted = false;
 
     var ed = store.get("tenq.edition", null);
     var today = editionId();
@@ -1477,14 +1286,15 @@ h1.waitHead{
     var primary = $("#w-explore");
     var link = $("#w-results");
     if (!primary || !link) return;
-    var canAnswer = state.demo || win.isOpen;
+    var live = LIVE.status === "live";
+    var canAnswer = live && win.isOpen && QVIEW.length === 10;
     var partial = !isDone() && state.answers.some(function(a){ return !!a; });
     if (canAnswer && !isDone()){
       primary.textContent = partial ? s.resume : s.start;
       link.textContent = s.explore;
       link.hidden = false;
     } else {
-      primary.textContent = s.explore;
+      primary.textContent = live ? s.explore : s.retry;
       link.hidden = true;
     }
   }
@@ -1495,9 +1305,7 @@ h1.waitHead{
     $("#w-eyebrow").textContent = fmtDate(new Date(win.now));
     $("#w-head").textContent = s.head;
     $("#w-sub").textContent = s.sub;
-    $("#w-demolabel").textContent = s.demo;
     $("#w-slogan").textContent = s.slogan;
-    $("#w-toggle").setAttribute("aria-checked", state.demo ? "true" : "false");
     paintClock(win);
     paintWaitActions(win);
   }
@@ -1506,6 +1314,7 @@ h1.waitHead{
   function renderQuiz(){
     var s = t();
     var q = QVIEW[state.qi];
+    if (!q){ enterWaiting(); return; }
 
     $("#q-cat").textContent = q.cat[state.lang];
     $("#q-text").textContent = q.text[state.lang];
@@ -1530,15 +1339,12 @@ h1.waitHead{
 
     paintProgress();
     paintQuizStatus();
-    $("#demoChip").hidden = !state.demo;
-    $("#demoChip").textContent = s.demoChip;
   }
 
   function paintQuizStatus(){
     var s = t();
     var win = windowState();
     if (state.submitting){ $("#q-status").textContent = s.submitting; return; }
-    if (state.demo){ $("#q-status").textContent = s.demoLine; return; }
     if (LIVE.status !== "live"){ $("#q-status").textContent = s.offlineLine; return; }
     $("#q-status").textContent = s.liveLine(fmtDur(win.closeAt - win.now));
   }
@@ -1559,20 +1365,8 @@ h1.waitHead{
   }
 
   /* ================= render: results ================= */
-  function pctList(ns){
-    var tot = ns.reduce(function(a, b){ return a + b; }, 0);
-    var raw = ns.map(function(n){ return n / tot * 100; });
-    var base = raw.map(function(v){ return Math.floor(v); });
-    var rem = 100 - base.reduce(function(a, b){ return a + b; }, 0);
-    var order = raw.map(function(v, i){ return [v - base[i], i]; })
-      .sort(function(a, b){ return b[0] - a[0]; });
-    for (var i = 0; i < rem; i++){ base[order[i][1]] += 1; }
-    return base;
-  }
-
   function renderResults(){
-    if (!state.demo){ renderLiveResults(); return; }
-    renderDemoResults();
+    renderLiveResults();
   }
 
   function ensureLead(){
@@ -1629,8 +1423,6 @@ h1.waitHead{
     $("#r-eyebrow").textContent = s.liveEyebrow;
     $("#r-title").textContent = s.liveTitle;
     $("#r-about").textContent = s.aboutLive;
-    var demoChip = $("#demoChip");
-    if (demoChip) demoChip.hidden = true;
     ensureLead().textContent = state.mode === "submitted"
       ? s.submittedNote
       : (windowState().isOpen ? s.browseOpen : s.browseNote);
@@ -1648,7 +1440,7 @@ h1.waitHead{
 
     var respondents = res.respondents || 0;
     /* Which edition these numbers belong to, and how thin the sample is:
-       0 · no responses · n=6 early sample · n=128 a normal count. */
+       0 · no responses · n=6 early sample · n=120 a normal count. */
     var ed = res.edition_id || LIVE.editionId || "";
     var small = respondents > 0 && respondents < SMALL_SAMPLE;
     if (ed && s.liveTitleOf) $("#r-title").textContent = s.liveTitleOf(ed);
@@ -1695,63 +1487,6 @@ h1.waitHead{
     }
     list.innerHTML = html;
     resultButtons(windowState().isOpen);
-  }
-
-  function renderDemoResults(){
-    var s = t();
-    var win = windowState();
-    var total = 128;
-    $("#r-eyebrow").textContent = s.rEyebrow;
-    $("#r-title").textContent = s.rTitle;
-    $("#r-meta").textContent = s.rMeta(total, fmtStamp(new Date()));
-    $("#r-notice").hidden = false;
-    $("#r-notice").innerHTML = s.notice;
-    $("#demoChip").hidden = !state.demo;
-    $("#demoChip").textContent = s.demoChip;
-
-    var subs = state.mode === "submitted";
-    var lead = $("#r-lead");
-    if (!lead){
-      lead = document.createElement("p");
-      lead.id = "r-lead";
-      lead.className = "hint";
-      lead.style.marginTop = "12px";
-      $("#r-notice").parentNode.insertBefore(lead, $("#r-notice").nextSibling);
-    }
-    lead.textContent = subs ? s.submittedNote : s.browseNote;
-    $("#r-about").textContent = s.about;
-
-    var list = $("#r-list");
-    var html = "";
-    for (var i = 0; i < QUESTIONS.length; i++){
-      var q = QUESTIONS[i];
-      var counts = q.opts.map(function(o){ return o.n; });
-      var pcts = pctList(counts);
-      var mine = state.answers[i];
-      var rows = "";
-      for (var j = 0; j < q.opts.length; j++){
-        var o = q.opts[j];
-        var isMine = mine === o.id;
-        rows += '<div class="bar' + (isMine ? " mine" : "") + '">' +
-                  '<div class="brow">' +
-                    '<span class="blab">' + esc(o.label[state.lang]) +
-                      (isMine ? '<span class="yours">' + esc(s.yourAnswer) + '</span>' : '') +
-                    '</span>' +
-                    '<span class="bval">' + pcts[j] + '%</span>' +
-                  '</div>' +
-                  '<div class="track"><i style="width:' + pcts[j] + '%"></i></div>' +
-                '</div>';
-      }
-      html += '<li class="res">' +
-                '<p class="eyebrow">' + String(i + 1).padStart(2, "0") + " · " + esc(q.cat[state.lang]) + '</p>' +
-                '<h3>' + esc(q.text[state.lang]) + '</h3>' +
-                rows +
-              '</li>';
-    }
-    list.innerHTML = html;
-
-    var canAnswer = state.demo || win.isOpen;
-    resultButtons(canAnswer);
   }
 
   /* ================= share ================= */
@@ -1833,7 +1568,7 @@ h1.waitHead{
     $("#langLabel").textContent = t().langLabel;
     $("#lang").setAttribute("aria-label", t().langLabel);
     $("#r-share").textContent = t().share;
-    $("#f-note").textContent = (LIVE.status === "live" && !state.demo) ? t().footerLive : t().footer;
+    $("#f-note").textContent = LIVE.status === "live" ? t().footerLive : t().footer;
     paintStatus();
     paintWaitActions(windowState());
 
@@ -1867,10 +1602,6 @@ h1.waitHead{
   }
 
   function chooseStart(){
-    if (state.demo){
-      enterQuiz();
-      return;
-    }
     // The first screen is always the landing: the date, the lamp ring and the
     // choice to answer. The questions only appear once the reader taps start.
     enterWaiting();
@@ -1900,14 +1631,7 @@ h1.waitHead{
     setTimeout(function(){
       state.lock = false;
       if (isLast && complete){
-        if (state.demo){
-          state.submitted = true;
-          store.set("tenq.demo.submitted", "1");
-          announce(STR[state.lang].submittedNote);
-          enterResults("submitted");
-        } else {
-          submitLive();
-        }
+        submitLive();
       } else if (isLast){
         paintQuizStatus();
       } else {
@@ -1962,31 +1686,7 @@ h1.waitHead{
     }
     state.submitted = false;
     store.del("tenq.submitted");
-    store.del("tenq.demo.submitted");
     state.qi = 0;
-  }
-
-  function setDemo(on){
-    state.demo = !!on;
-    store.set("tenq.demo", on ? "1" : "0");
-    $("#w-toggle").setAttribute("aria-checked", on ? "true" : "false");
-    $("#demoChip").hidden = !on;
-    // A demo run and a real submission are different facts; keep them apart so
-    // leaving demo mode never claims the ten answers were sent to the server.
-    state.submitted = store.get(on ? "tenq.demo.submitted" : "tenq.submitted") === "1";
-    if (state.answers.some(function(a){ return !a; })) state.submitted = false;
-    paintStatus();
-    if (on){
-      enterQuiz();
-    } else if (windowState().isOpen){
-      chooseStart();
-    } else {
-      enterWaiting();
-    }
-    if (!on){
-      refreshEdition();
-      if (state.screen === "results") loadResults();
-    }
   }
 
   /* ================= tick ================= */
@@ -1999,22 +1699,20 @@ h1.waitHead{
       paintClock(win);
       paintWaitActions(win);
     } else if (state.screen === "quiz"){
-      if (!state.demo) $("#q-status").textContent = t().openLine(fmtDur(win.closeAt - win.now));
+      $("#q-status").textContent = t().openLine(fmtDur(win.closeAt - win.now));
     }
 
-    if (!state.demo){
-      // Sitting on a phase boundary with a stale window: ask the API again.
-      var overdue = win.isOpen ? win.closeAt - win.now <= 0 : win.nextOpen - win.now <= 0;
-      if (LIVE.status === "live" && overdue && Date.now() - lastRefreshAt > 60000){
-        lastRefreshAt = Date.now();
-        refreshEdition();
-      }
-      if (!win.isOpen && state.screen === "quiz"){
-        enterWaiting();
-      } else if (LIVE.status === "live" && state.screen === "results" && Date.now() - lastResultsAt > 60000){
-        lastResultsAt = Date.now();
-        loadResults();
-      }
+    // Sitting on a phase boundary with a stale window: ask the API again.
+    var overdue = win.isOpen ? win.closeAt - win.now <= 0 : win.nextOpen - win.now <= 0;
+    if (LIVE.status === "live" && overdue && Date.now() - lastRefreshAt > 60000){
+      lastRefreshAt = Date.now();
+      refreshEdition();
+    }
+    if (!win.isOpen && state.screen === "quiz"){
+      enterWaiting();
+    } else if (LIVE.status === "live" && state.screen === "results" && Date.now() - lastResultsAt > 60000){
+      lastResultsAt = Date.now();
+      loadResults();
     }
   }
 
@@ -2030,25 +1728,25 @@ h1.waitHead{
     });
 
     $("#w-explore").addEventListener("click", function(){
-      // Answering while the questions are open; the results once submitted,
-      // once the edition is closed, or when previewing in demo mode.
+      // Answering while the questions are open; the results once submitted or
+      // once the edition is closed. With no API answer there is nothing to open,
+      // so the button asks the API again instead.
       var win = windowState();
+      if (LIVE.status !== "live"){ refreshEdition(); return; }
       if (isDone()){
         enterResults("submitted");
-        if (!state.demo) loadResults();
+        loadResults();
         return;
       }
-      if (state.demo || win.isOpen){ enterQuiz(); return; }
+      if (win.isOpen && QVIEW.length === 10){ enterQuiz(); return; }
       enterResults("browse");
-      if (!state.demo) loadResults();
+      loadResults();
     });
     $("#w-results").addEventListener("click", function(){
       enterResults("browse");
-      if (!state.demo) loadResults();
+      loadResults();
     });
-    $("#w-toggle").addEventListener("click", function(){ setDemo(!state.demo); });
-    $("#demoChip").addEventListener("click", function(){ setDemo(false); });
-    $("#apiChip").addEventListener("click", function(){ if (!state.demo) refreshEdition(); });
+    $("#apiChip").addEventListener("click", function(){ refreshEdition(); });
     $("#q-retry").addEventListener("click", function(){ submitLive(); });
 
     $("#q-opts").addEventListener("click", function(e){
@@ -2069,7 +1767,7 @@ h1.waitHead{
     $("#q-reset").addEventListener("click", toggleReset);
 
     $("#r-primary").addEventListener("click", function(){
-      if (state.mode === "submitted" && (state.demo || windowState().isOpen)){
+      if (state.mode === "submitted" && windowState().isOpen){
         clearAll();
         goTo(0);
       } else {
@@ -2080,8 +1778,7 @@ h1.waitHead{
     $("#toast").addEventListener("click", function(){ $("#toast").classList.remove("on"); });
     $("#r-secondary").addEventListener("click", function(){
       if (state.mode === "submitted"){
-        if (state.demo) setDemo(false);
-        else enterWaiting();
+        enterWaiting();
       } else {
         clearAll();
         goTo(0);
@@ -2094,26 +1791,6 @@ h1.waitHead{
   }
 
   /* ================= boot ================= */
-  /* Questions are assembled from CONTENT + OPT_IDS + COUNTS above. */
-  var QUESTIONS = (function(){
-    var langs = LANGS, out = [];
-    for (var i = 0; i < CONTENT.en.length; i++){
-      var cat = {}, text = {}, opts = [];
-      for (var L = 0; L < langs.length; L++){
-        var g = langs[L];
-        cat[g] = CONTENT[g][i].c;
-        text[g] = CONTENT[g][i].q;
-      }
-      for (var j = 0; j < CONTENT.en[i].o.length; j++){
-        var lab = {};
-        for (var M = 0; M < langs.length; M++){ var gg = langs[M]; lab[gg] = CONTENT[gg][i].o[j]; }
-        opts.push({ id: OPT_IDS[i][j], label: lab, n: COUNTS[i][j] });
-      }
-      out.push({ cat: cat, text: text, opts: opts });
-    }
-    return out;
-  })();
-
   function boot(){
     loadState();
     buildRing();

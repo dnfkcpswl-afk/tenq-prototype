@@ -10,7 +10,7 @@
  */
 "use strict";
 
-var VERSION = "v3";
+var VERSION = "v4";
 var CACHE = "tenq-shell-" + VERSION;
 var SHELL = [
   "./",
@@ -106,6 +106,13 @@ self.addEventListener("fetch", function (event) {
   if (isApi(url)) return;
 
   if (request.mode === "navigate") {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+  // The page itself always comes from the network when it is reachable, so a
+  // deploy (or a removal like the 2026-12-10 demo-mode change) is picked up on
+  // the next open even when an older shell is already cached.
+  if (isShellAsset(url) && url.pathname.split("/").pop() === "index.html") {
     event.respondWith(networkFirst(request));
     return;
   }

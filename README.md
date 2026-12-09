@@ -2,12 +2,11 @@
 
 `index.html` 하나로 끝나는 정적 페이지입니다. 빌드는 없고, 라이브일 때는 tenq. Worker API(`https://tenq-api.tenq-global.workers.dev`)만 직접 호출합니다.
 
-## 라이브 / 체험 구분
+## 라이브 / 이용 불가 구분
 
-- 헤더 칩: `Live API`(실서버 연결) · `Offline`(API 연결 실패) · `DEMO`(체험 모드).
+- 헤더 칩: `Live`(실서버 연결) · `Unavailable`(API 연결 실패). **체험(DEMO) 모드는 2026-12-10 삭제했습니다.**
 - 라이브: `/api/edition/current`의 질문·창구를 쓰고, 마지막 질문 뒤 `/api/submit`으로 전송한 뒤 `/api/results`의 실제 집계를 보여 줍니다. 응답이 0명이면 “No responses yet”만 표시하고 샘플 숫자를 섞지 않습니다.
-- 체험(DEMO): 시작 화면의 토글로만 켜지며, 128개의 가상 응답을 사용합니다. 화면에 가상 데이터라고 명시됩니다.
-- 오프라인(미니앱 등 외부 네트워크 차단 환경): API 호출이 실패하면 샘플 숫자 없이 오프라인 안내만 보여 줍니다.
+- 이용 불가: API 호출이 실패하면 숫자를 하나도 지어내지 않고 “이용할 수 없습니다(Unavailable)”만 보여 주며, 버튼을 누르면 API를 다시 조회합니다. 내장 문항 폴백도 없습니다 — 질문은 오직 API에서만 옵니다.
 
 ## 파일
 
@@ -54,7 +53,7 @@
    ```
 2. 저장소 Settings → Pages → Source: `Deploy from a branch`, Branch: `main`, Folder: `/ (root)`.
 3. 잠시 뒤 `https://<계정>.github.io/<저장소>/` 가 열립니다.
-4. 필요하면 저장소 설명에 "tenq. prototype — sample data only"를 적어 둡니다.
+4. 저장소 설명은 "tenq. — Ten Questions. One World."로 둡니다(샘플 데이터 문구는 쓰지 않습니다).
 
 명령줄로 올릴 경우:
 
