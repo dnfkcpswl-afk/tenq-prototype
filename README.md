@@ -18,6 +18,8 @@
 | `icon.svg` | 아이콘 원본(SVG) — 조명 등잔 마크 |
 | `icon-192.png`, `icon-512.png` | 홈 화면 아이콘(512는 maskable 겸용) |
 | `apple-touch-icon-180.png` | iOS 홈 화면 아이콘 |
+| `robots.txt` | 크롤링 안내 — 기존 content signals 주석 블록 유지 + `Allow: /` + `Sitemap: https://tenq.world/sitemap.xml` |
+| `sitemap.xml` | 공개 색인 URL 목록 (`https://tenq.world/` 1건) |
 | `tools/make-icons.py` | `icon.svg`와 같은 도형으로 PNG 아이콘을 다시 만드는 스크립트 |
 
 ## 무엇인지
